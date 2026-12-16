@@ -30,5 +30,5 @@ Other console messaging helpers:
 
 ``` r
 warning_msg("example warning")
-#> Warning: [2026-11-05 11:20:46] [WARN]  example warning
+#> Warning: [2026-12-16 17:37:16] [WARN]  example warning
 ```

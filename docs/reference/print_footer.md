@@ -32,7 +32,7 @@ Other console messaging helpers:
 start_time <- Sys.time()
 print_footer(start_time)
 #> 
-#> date:        2026-11-05 11:20:25.263306 
+#> date:        2026-12-16 17:36:54.248541 
 #> hostname:    ekarins-mbp.montefiore.org 
 #> user:        ekarinpongpipat 
 #> duration:    00:00:00:0.000 

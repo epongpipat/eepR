@@ -181,6 +181,8 @@
   : initialize_optparse
 - [`mkdir_if_dne()`](https://ekarinpongpipat.com/eepR/reference/mkdir_if_dne.md)
   : mkdir_if_dne
+- [`safe_file_rename()`](https://ekarinpongpipat.com/eepR/reference/safe_file_rename.md)
+  : safe_file_rename
 - [`tryCatch2()`](https://ekarinpongpipat.com/eepR/reference/tryCatch2.md)
   : tryCatch2
 - [`compare_all_models()`](https://ekarinpongpipat.com/eepR/reference/compare_all_models.md)
