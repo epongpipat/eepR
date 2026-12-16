@@ -27,11 +27,19 @@ safe_file_rename <- function(df, in_var = 'in_path', out_var = 'out_path', overw
 
   for (i in 1:nrow(df)) {
     cat(i, '\n', df[i, in_var], '\n', df[i, out_var], '\n')
+
+    if (!file.exists(df[i, in_var])) {
+      warning(glue('file does not exist ({in_var}[{i}]: {df[i, in_var]})'))
+      next()
+    }
+
     if (print) {
       next()
     }
+
     if (safe_to_write(df[i, out_var], overwrite)) {
       file.rename(df[i, in_var], df[i, out_var])
     }
+
   }
 }
