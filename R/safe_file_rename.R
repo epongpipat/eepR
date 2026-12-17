@@ -6,11 +6,10 @@
 #' @param overwrite flag to overwrite output file if exists (default: FALSE)
 #' @param print flag to print only - dry run (default: FALSE)
 #' @concept r_helper
-#' @returns
 #' @export
 #' @importFrom eepR safe_to_write
 #' @importFrom glue glue
-#' @examples
+#'
 safe_file_rename <- function(df, in_var = 'in_path', out_var = 'out_path', overwrite = FALSE, print = FALSE) {
   # checks
   if (ncol(df) < 2) {
