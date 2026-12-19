@@ -12,7 +12,8 @@ glht2apa(
   level = 0.95,
   digits = 3,
   format = "html",
-  test = c("t", "F")
+  test = c("t", "F"),
+  n_lines = 1
 )
 ```
 
@@ -44,6 +45,12 @@ glht2apa(
   statistical test for `glht` models. Options are "t" (default) for
   t-tests (multiple comparisons/pairwise contrasts) and "F" for joint
   F-tests.
+
+- n_lines:
+
+  number of lines for output string (default: 1) (options: 1, 2). When
+  2, splits the text into two lines after the p-value statistic (using
+  `<br>` for html and `\n` for plain format).
 
 ## Value
 

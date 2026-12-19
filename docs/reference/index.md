@@ -8,6 +8,8 @@
   : calculate_sdt
 - [`check_contrast_orthogonality()`](https://ekarinpongpipat.com/eepR/reference/check_contrast_orthogonality.md)
   : check_contrast_orthogonality
+- [`check_data()`](https://ekarinpongpipat.com/eepR/reference/check_data.md)
+  : check_data
 - [`cor2apa()`](https://ekarinpongpipat.com/eepR/reference/cor2apa.md) :
   cor2apa
 - [`cor_long()`](https://ekarinpongpipat.com/eepR/reference/cor_long.md)
@@ -91,6 +93,8 @@
   : append_prefix_to_colnames
 - [`append_suffix_to_colnames()`](https://ekarinpongpipat.com/eepR/reference/append_suffix_to_colnames.md)
   : append_suffix_to_colnames
+- [`check_data()`](https://ekarinpongpipat.com/eepR/reference/check_data.md)
+  : check_data
 - [`flatten_dimension()`](https://ekarinpongpipat.com/eepR/reference/flatten_dimension.md)
   : flatten_dimension
 - [`flatten_dimension_all()`](https://ekarinpongpipat.com/eepR/reference/flatten_dimension_all.md)
