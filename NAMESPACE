@@ -32,6 +32,7 @@ export(gen_data_predict)
 export(get_3dstats)
 export(get_age_yrs)
 export(get_lm_multicollinearity)
+export(get_time_since_ref_ses)
 export(glht)
 export(glht2apa)
 export(info_msg)
@@ -178,6 +179,8 @@ importFrom(kableExtra,
 )
 importFrom(lifecycle,deprecate_warn)
 importFrom(lubridate,
+  ddays,
+  dmonths,
   dyears,
   interval,
   today
