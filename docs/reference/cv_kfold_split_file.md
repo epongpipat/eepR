@@ -5,7 +5,7 @@ cv_kfold_split_file
 ## Usage
 
 ``` r
-cv_kfold_split_file(x_path, y_path, k_fold, out_dir)
+cv_kfold_split_file(x_path, y_path, k_fold, out_dir, seed = NULL)
 ```
 
 ## Arguments
@@ -25,6 +25,11 @@ cv_kfold_split_file(x_path, y_path, k_fold, out_dir)
 - out_dir:
 
   output directory for split CSV files
+
+- seed:
+
+  optional integer random seed for reproducible fold shuffling (default:
+  NULL)
 
 ## Value
 

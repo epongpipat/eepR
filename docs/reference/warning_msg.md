@@ -16,7 +16,7 @@ warning_msg(msg)
 
 ## Value
 
-Invisibly returns `NULL`; prints a formatted warning message.
+Invisibly returns the warning message string after signaling a warning.
 
 ## See also
 
@@ -30,5 +30,5 @@ Other console messaging helpers:
 
 ``` r
 warning_msg("example warning")
-#> Warning: [2026-12-19 00:43:49] [WARN]  example warning
+#> Warning: [2026-12-19 02:10:35] [WARN]  example warning
 ```

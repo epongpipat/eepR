@@ -5,7 +5,7 @@ model_categorical_all
 ## Usage
 
 ``` r
-model_categorical_all(x, y)
+model_categorical_all(x, y, alpha_list = seq(0.1, 0.9, 0.1))
 ```
 
 ## Arguments
@@ -17,6 +17,11 @@ model_categorical_all(x, y)
 - y:
 
   outcome to predict
+
+- alpha_list:
+
+  vector of alpha values passed to
+  [`model_categorical_elastic_net()`](https://ekarinpongpipat.com/eepR/reference/model_categorical_elastic_net.md)
 
 ## Value
 
@@ -37,6 +42,6 @@ Other categorical model wrappers:
 if (FALSE) { # \dontrun{
 x <- iris[, c("Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width")]
 y <- iris$Species
-model_categorical_all(x, y)
+model_categorical_all(x, y, alpha_list = c(0.25, 0.5, 0.75))
 } # }
 ```

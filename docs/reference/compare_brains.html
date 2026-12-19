@@ -47,6 +47,7 @@
 <span>  out_path <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  out_width <span class="op">=</span> <span class="fl">14</span>,</span>
 <span>  out_height <span class="op">=</span> <span class="fl">7</span>,</span>
+<span>  diff_fill_limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -80,11 +81,15 @@
 
 
 <dt id="arg-out-width">out_width<a class="anchor" aria-label="anchor" href="#arg-out-width"></a></dt>
-<dd><p>width of saved image in inches (default: 11)</p></dd>
+<dd><p>width of saved image in inches (default: 14)</p></dd>
 
 
 <dt id="arg-out-height">out_height<a class="anchor" aria-label="anchor" href="#arg-out-height"></a></dt>
-<dd><p>height of saved image in inches (default: 8.5)</p></dd>
+<dd><p>height of saved image in inches (default: 7)</p></dd>
+
+
+<dt id="arg-diff-fill-limits">diff_fill_limits<a class="anchor" aria-label="anchor" href="#arg-diff-fill-limits"></a></dt>
+<dd><p>fill limits for the difference brain plot (default: c(-1, 1))</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -98,6 +103,7 @@
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other neuroimaging helpers:
+<code><a href="convert_lut_fs2bids.html">convert_lut_fs2bids()</a></code>,
 <code><a href="convet_lut_fs2bids.html">convet_lut_fs2bids()</a></code>,
 <code><a href="extract_brain_slice.html">extract_brain_slice()</a></code>,
 <code><a href="get_3dstats.html">get_3dstats()</a></code>,

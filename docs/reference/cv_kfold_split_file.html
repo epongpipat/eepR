@@ -38,7 +38,7 @@
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">cv_kfold_split_file</span><span class="op">(</span><span class="va">x_path</span>, <span class="va">y_path</span>, <span class="va">k_fold</span>, <span class="va">out_dir</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">cv_kfold_split_file</span><span class="op">(</span><span class="va">x_path</span>, <span class="va">y_path</span>, <span class="va">k_fold</span>, <span class="va">out_dir</span>, seed <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -59,6 +59,10 @@
 
 <dt id="arg-out-dir">out_dir<a class="anchor" aria-label="anchor" href="#arg-out-dir"></a></dt>
 <dd><p>output directory for split CSV files</p></dd>
+
+
+<dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
+<dd><p>optional integer random seed for reproducible fold shuffling (default: NULL)</p></dd>
 
 </dl></div>
     <div class="section level2">

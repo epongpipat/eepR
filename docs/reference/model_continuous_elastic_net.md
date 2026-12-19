@@ -5,7 +5,7 @@ model_continuous_elastic_net
 ## Usage
 
 ``` r
-model_continuous_elastic_net(data, y, alpha_list = seq(1e-04, 0.9999, 1e-04))
+model_continuous_elastic_net(data, y, alpha_list = seq(0.1, 0.9, 0.1))
 ```
 
 ## Arguments
@@ -20,8 +20,7 @@ model_continuous_elastic_net(data, y, alpha_list = seq(1e-04, 0.9999, 1e-04))
 
 - alpha_list:
 
-  vector of alpha to cross-validate (default: seq(0.0001, 0.9999,
-  0.0001))
+  vector of alpha to cross-validate (default: seq(0.1, 0.9, 0.1))
 
 ## Value
 

@@ -23,6 +23,11 @@ model_categorical_svm(x, y, kernel = "linear", ...)
   SVM kernel passed to
   [`e1071::svm()`](https://rdrr.io/pkg/e1071/man/svm.html)
 
+- ...:
+
+  additional arguments passed to
+  [`e1071::svm()`](https://rdrr.io/pkg/e1071/man/svm.html)
+
 ## Value
 
 Fitted SVM model from

@@ -6,7 +6,13 @@ metrics include non-zero voxels, min, max, median, mean
 ## Usage
 
 ``` r
-get_3dstats(in_data, in_dseg, in_lut = NULL, out_path, overwrite = FALSE)
+get_3dstats(
+  in_data,
+  in_dseg,
+  in_lut = NULL,
+  out_path = NULL,
+  overwrite = FALSE
+)
 ```
 
 ## Arguments
@@ -25,11 +31,11 @@ get_3dstats(in_data, in_dseg, in_lut = NULL, out_path, overwrite = FALSE)
 
 - out_path:
 
-  output path to save stats tsv file
+  optional output path to save stats tsv file (default: NULL)
 
 - overwrite:
 
-  flag to overwrite (default: 0)
+  logical flag to overwrite (default: FALSE)
 
 ## Value
 
@@ -40,6 +46,7 @@ A data.frame of regional 3D summary statistics; optionally writes it to
 
 Other neuroimaging helpers:
 [`compare_brains()`](https://ekarinpongpipat.com/eepR/reference/compare_brains.md),
+[`convert_lut_fs2bids()`](https://ekarinpongpipat.com/eepR/reference/convert_lut_fs2bids.md),
 [`convet_lut_fs2bids()`](https://ekarinpongpipat.com/eepR/reference/convet_lut_fs2bids.md),
 [`extract_brain_slice()`](https://ekarinpongpipat.com/eepR/reference/extract_brain_slice.md),
 [`plot_brain()`](https://ekarinpongpipat.com/eepR/reference/plot_brain.md),

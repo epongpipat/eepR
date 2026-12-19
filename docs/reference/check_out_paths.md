@@ -5,7 +5,7 @@ check_out_paths
 ## Usage
 
 ``` r
-check_out_paths(paths, overwrite = 0)
+check_out_paths(paths, overwrite = FALSE)
 ```
 
 ## Arguments
@@ -16,7 +16,8 @@ check_out_paths(paths, overwrite = 0)
 
 - overwrite:
 
-  boolean
+  logical (or 0/1) flag indicating whether overwriting existing paths is
+  allowed (default: FALSE)
 
 ## Value
 

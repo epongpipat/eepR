@@ -14,6 +14,7 @@ compare_brains(
   out_path = NULL,
   out_width = 14,
   out_height = 7,
+  diff_fill_limits = c(-1, 1),
   ...
 )
 ```
@@ -46,11 +47,15 @@ compare_brains(
 
 - out_width:
 
-  width of saved image in inches (default: 11)
+  width of saved image in inches (default: 14)
 
 - out_height:
 
-  height of saved image in inches (default: 8.5)
+  height of saved image in inches (default: 7)
+
+- diff_fill_limits:
+
+  fill limits for the difference brain plot (default: c(-1, 1))
 
 - ...:
 
@@ -64,6 +69,7 @@ ggplot figure comparing two images
 ## See also
 
 Other neuroimaging helpers:
+[`convert_lut_fs2bids()`](https://ekarinpongpipat.com/eepR/reference/convert_lut_fs2bids.md),
 [`convet_lut_fs2bids()`](https://ekarinpongpipat.com/eepR/reference/convet_lut_fs2bids.md),
 [`extract_brain_slice()`](https://ekarinpongpipat.com/eepR/reference/extract_brain_slice.md),
 [`get_3dstats()`](https://ekarinpongpipat.com/eepR/reference/get_3dstats.md),

@@ -1,7 +1,7 @@
 # convet_lut_fs2bids
 
-converts look up table (LUT) from freesurfer-format (No., Label Name, R,
-G, B, A) to BIDS-format (index, name, color \[hex\], alpha)
+Deprecated alias for
+[`convert_lut_fs2bids()`](https://ekarinpongpipat.com/eepR/reference/convert_lut_fs2bids.md).
 
 ## Usage
 
@@ -13,7 +13,7 @@ convet_lut_fs2bids(lut, out_path = NULL, overwrite = FALSE)
 
 - lut:
 
-  input path to look up table in freesurfer format
+  data.frame or input path to look up table in freesurfer format
 
 - out_path:
 
@@ -21,7 +21,7 @@ convet_lut_fs2bids(lut, out_path = NULL, overwrite = FALSE)
 
 - overwrite:
 
-  flag to overwrite (default: 0)
+  logical flag to overwrite (default: FALSE)
 
 ## Value
 
@@ -32,6 +32,7 @@ A data.frame with BIDS-style LUT columns; optionally writes it to
 
 Other neuroimaging helpers:
 [`compare_brains()`](https://ekarinpongpipat.com/eepR/reference/compare_brains.md),
+[`convert_lut_fs2bids()`](https://ekarinpongpipat.com/eepR/reference/convert_lut_fs2bids.md),
 [`extract_brain_slice()`](https://ekarinpongpipat.com/eepR/reference/extract_brain_slice.md),
 [`get_3dstats()`](https://ekarinpongpipat.com/eepR/reference/get_3dstats.md),
 [`plot_brain()`](https://ekarinpongpipat.com/eepR/reference/plot_brain.md),

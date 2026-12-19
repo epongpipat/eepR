@@ -1,7 +1,7 @@
 # models2omni
 
 model(s) into a single omnibus table. Uses
-[`broom::glance()`](https://generics.r-lib.org/reference/glance.html)
+[`broomExtra::glance()`](https://rdrr.io/pkg/broomExtra/man/glance.html)
 and adds extra columns of extra model attributes
 
 ## Usage

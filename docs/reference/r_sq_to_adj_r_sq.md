@@ -1,6 +1,6 @@
 # r_sq_to_adj_r_sq
 
-Convert r-squared (\$R^2\$) to adjusted r-squared (\$R^2_Adj.\$).
+Convert r-squared (\\R^2\\) to adjusted r-squared (\\R^2\_{Adj.}\\).
 
 ## Usage
 
@@ -12,7 +12,7 @@ r_sq_to_adj_r_sq(r_sq, n, n_p)
 
 - r_sq:
 
-  r-squared (\$R^2\$) value
+  r-squared (\\R^2\\) value
 
 - n:
 
@@ -20,11 +20,12 @@ r_sq_to_adj_r_sq(r_sq, n, n_p)
 
 - n_p:
 
-  number of parameters
+  total number of model parameters (including the intercept, i.e., \\p +
+  1\\)
 
 ## Value
 
-adjusted r-squared (\$R^2_Adj.\$) value
+adjusted r-squared (\\R^2\_{Adj.}\\) value
 
 ## See also
 

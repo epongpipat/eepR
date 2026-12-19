@@ -12,13 +12,13 @@ models2coefs(models, attribute = "extra_info")
 
 ## Arguments
 
+- models:
+
+  a single model or a list of models
+
 - attribute:
 
   name of attribute list to turn in columns (default: 'extra_info')
-
-- model:
-
-  a single model or a list of models
 
 ## Value
 

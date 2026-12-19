@@ -36,7 +36,7 @@ data <- data.frame(y = mtcars$mpg, wt = mtcars$wt, hp = mtcars$hp)
 model_continuous_svm_linear(data, "y")
 #> 
 #> Call:
-#> svm.default(x = x, y = y, type = "eps-regression", kernel = "linear")
+#> svm.default(x = x, y = y_vec, type = "eps-regression", kernel = "linear")
 #> 
 #> 
 #> Parameters:

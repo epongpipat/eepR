@@ -16,7 +16,8 @@ pmcid2pdf(pmcid)
 
 ## Value
 
-Downloaded PDF response/content from PubMed Central.
+Character URL to the PDF on PubMed Central, or `NA_character_` if
+unavailable.
 
 ## See also
 

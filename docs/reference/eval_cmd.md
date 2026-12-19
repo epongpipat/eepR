@@ -5,7 +5,13 @@ eval_cmd
 ## Usage
 
 ``` r
-eval_cmd(cmd, out_paths, overwrite = FALSE, print = FALSE)
+eval_cmd(
+  cmd,
+  out_paths,
+  overwrite = FALSE,
+  print = FALSE,
+  envir = parent.frame()
+)
 ```
 
 ## Arguments
@@ -25,6 +31,11 @@ eval_cmd(cmd, out_paths, overwrite = FALSE, print = FALSE)
 - print:
 
   flag to print command only (default: FALSE)
+
+- envir:
+
+  environment in which to evaluate `cmd` (default:
+  [`parent.frame()`](https://rdrr.io/r/base/sys.parent.html))
 
 ## Value
 
@@ -51,5 +62,4 @@ eval_cmd(
 )
 #> 
 #> [CMD]    writeLines('hello', out_path)
-#> Error in eval(parse(text = cmd), envir = .GlobalEnv): object 'out_path' not found
 ```

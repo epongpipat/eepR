@@ -23,7 +23,8 @@ plot_brain_slice(
 
 - df:
 
-  brain slice data (output of `plot_brain_slice()`)
+  brain slice data (output of
+  [`extract_brain_slice()`](https://ekarinpongpipat.com/eepR/reference/extract_brain_slice.md))
 
 - title:
 
@@ -60,7 +61,7 @@ plot_brain_slice(
 
 - slice_label_offset:
 
-  slice label offset (default: 0.25)
+  slice label offset (default: 0.1)
 
 ## Value
 
@@ -70,6 +71,7 @@ ggplot2 figure of brain slice
 
 Other neuroimaging helpers:
 [`compare_brains()`](https://ekarinpongpipat.com/eepR/reference/compare_brains.md),
+[`convert_lut_fs2bids()`](https://ekarinpongpipat.com/eepR/reference/convert_lut_fs2bids.md),
 [`convet_lut_fs2bids()`](https://ekarinpongpipat.com/eepR/reference/convet_lut_fs2bids.md),
 [`extract_brain_slice()`](https://ekarinpongpipat.com/eepR/reference/extract_brain_slice.md),
 [`get_3dstats()`](https://ekarinpongpipat.com/eepR/reference/get_3dstats.md),

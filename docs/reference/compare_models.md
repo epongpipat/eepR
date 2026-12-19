@@ -39,5 +39,5 @@ compare_models(model_1, model_2)
 #>   <dbl> <chr>          <int> <int>   <dbl>   <dbl> <int>       <int>       <dbl>
 #> 1     1 salary ~ yrs.…   397     6 2.19e11 NA         NA         391      NA    
 #> 2     2 salary ~ yrs.…   397    12 2.17e11  1.79e9     6         385       0.529
-#> # ℹ 3 more variables: r_sqaure <dbl>, adj_r_squared <dbl>, p.value <dbl>
+#> # ℹ 3 more variables: r_squared <dbl>, adj_r_squared <dbl>, p.value <dbl>
 ```

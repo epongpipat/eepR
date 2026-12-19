@@ -31,7 +31,7 @@ nice_table_html(head(mtcars))
 #> <div style="border: 1px solid #ddd; padding: 5px; overflow-x: scroll; width:100%; "><table class="table table-striped table-hover table-condensed table-responsive" style="margin-left: auto; margin-right: auto;">
 #>  <thead>
 #>   <tr>
-#>    <th style="text-align:left;">  </th>
+#>    <th style="text-align:left;">   </th>
 #>    <th style="text-align:right;"> mpg </th>
 #>    <th style="text-align:right;"> cyl </th>
 #>    <th style="text-align:right;"> disp </th>

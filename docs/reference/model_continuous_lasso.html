@@ -70,10 +70,64 @@
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">mtcars</span><span class="op">$</span><span class="va">mpg</span>, wt <span class="op">=</span> <span class="va">mtcars</span><span class="op">$</span><span class="va">wt</span>, hp <span class="op">=</span> <span class="va">mtcars</span><span class="op">$</span><span class="va">hp</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">model_continuous_lasso</span><span class="op">(</span><span class="va">data</span>, <span class="st">"y"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Call:  glmnet(x = x, y = y, alpha = 1, lambda = cv_lasso$lambda.min) </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Call:  glmnet(x = x, y = y_vec, alpha = 1) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Df  %Dev Lambda</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  2 82.59 0.1647</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Df  %Dev Lambda</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   0  0.00 5.1470</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   1 12.78 4.6900</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   1 23.39 4.2730</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4   1 32.20 3.8940</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5   2 39.56 3.5480</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6   2 46.88 3.2320</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7   2 52.96 2.9450</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8   2 58.00 2.6840</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9   2 62.19 2.4450</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10  2 65.67 2.2280</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11  2 68.56 2.0300</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12  2 70.96 1.8500</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13  2 72.95 1.6850</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14  2 74.60 1.5360</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15  2 75.97 1.3990</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16  2 77.11 1.2750</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 17  2 78.06 1.1620</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18  2 78.84 1.0580</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19  2 79.49 0.9645</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20  2 80.03 0.8788</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21  2 80.48 0.8007</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22  2 80.86 0.7296</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23  2 81.16 0.6648</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 24  2 81.42 0.6057</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25  2 81.64 0.5519</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 26  2 81.81 0.5029</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 27  2 81.96 0.4582</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 28  2 82.08 0.4175</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 29  2 82.18 0.3804</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 30  2 82.27 0.3466</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 31  2 82.34 0.3158</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 32  2 82.40 0.2878</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 33  2 82.44 0.2622</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 34  2 82.48 0.2389</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 35  2 82.52 0.2177</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 36  2 82.54 0.1983</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 37  2 82.57 0.1807</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 38  2 82.59 0.1647</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 39  2 82.60 0.1500</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 40  2 82.61 0.1367</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 41  2 82.63 0.1246</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 42  2 82.63 0.1135</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 43  2 82.64 0.1034</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 44  2 82.65 0.0942</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 45  2 82.65 0.0859</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 46  2 82.66 0.0782</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 47  2 82.66 0.0713</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 48  2 82.66 0.0649</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 49  2 82.67 0.0592</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 50  2 82.67 0.0539</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 51  2 82.67 0.0491</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 52  2 82.67 0.0448</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 53  2 82.67 0.0408</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 54  2 82.67 0.0372</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 55  2 82.67 0.0339</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

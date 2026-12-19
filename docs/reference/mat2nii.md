@@ -38,7 +38,7 @@ mat2nii(
 
 - out_path:
 
-  Optional input path to save the reconstructed NIfTI file (.nii or
+  Optional output path to save the reconstructed NIfTI file (.nii or
   .nii.gz).
 
 - overwrite:

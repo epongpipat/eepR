@@ -102,6 +102,8 @@ xfun::pkg_attach2(deps)
 
 - [`compare_brains()`](https://ekarinpongpipat.com/eepR/reference/compare_brains.md)
   : compare_brains
+- [`convert_lut_fs2bids()`](https://ekarinpongpipat.com/eepR/reference/convert_lut_fs2bids.md)
+  : convert_lut_fs2bids
 - [`convet_lut_fs2bids()`](https://ekarinpongpipat.com/eepR/reference/convet_lut_fs2bids.md)
   : convet_lut_fs2bids
 - [`extract_brain_slice()`](https://ekarinpongpipat.com/eepR/reference/extract_brain_slice.md)

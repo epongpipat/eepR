@@ -34,6 +34,7 @@ Invisibly returns `NULL`; writes one mask NIfTI per LUT entry.
 
 Other neuroimaging helpers:
 [`compare_brains()`](https://ekarinpongpipat.com/eepR/reference/compare_brains.md),
+[`convert_lut_fs2bids()`](https://ekarinpongpipat.com/eepR/reference/convert_lut_fs2bids.md),
 [`convet_lut_fs2bids()`](https://ekarinpongpipat.com/eepR/reference/convet_lut_fs2bids.md),
 [`extract_brain_slice()`](https://ekarinpongpipat.com/eepR/reference/extract_brain_slice.md),
 [`get_3dstats()`](https://ekarinpongpipat.com/eepR/reference/get_3dstats.md),

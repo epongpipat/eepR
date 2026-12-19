@@ -61,6 +61,10 @@ plot(
   Greek beta), `"bhat"` (italicized b with a hat), or `"betahat"` (Greek
   beta with a hat).
 
+- font_size_max:
+
+  Numeric maximum font size in points for plot text. Default is `7`.
+
 - x_digits:
 
   Integer specifying the number of decimal places for rounding the

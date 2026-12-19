@@ -16,7 +16,7 @@ error_msg(msg)
 
 ## Value
 
-Invisibly returns `NULL`; prints a formatted error message.
+Does not return; signals an error with a formatted message.
 
 ## See also
 
@@ -31,6 +31,6 @@ Other console messaging helpers:
 ``` r
 try(error_msg("example error"))
 #> Error in error_msg("example error") : 
-#>   [2026-12-19 00:42:47] [ERROR] example error
+#>   [2026-12-19 02:10:07] [ERROR] example error
 #> 
 ```

@@ -31,7 +31,7 @@ writes it to `out_path`.
 
 ``` r
 initialize_optparse("pmid2doi")
-#> #!/usr/local/bin/Rscript --vanilla
+#> #!/Library/Frameworks/R.framework/Resources/bin/Rscript --vanilla
 #> 
 #> suppressMessages(require(optparse))
 #> option_list <- list(

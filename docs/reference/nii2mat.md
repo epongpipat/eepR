@@ -25,7 +25,7 @@ nii2mat(in_path, in_mask = NULL, out_path = NULL, overwrite = FALSE)
 
 - out_path:
 
-  Optional input path to save the 2D matrix output (.rds format
+  Optional output path to save the 2D matrix output (.rds format
   recommended).
 
 - overwrite:
