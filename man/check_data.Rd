@@ -2,6 +2,9 @@
 % Please edit documentation in R/check_data.R
 \name{check_data}
 \alias{check_data}
+\alias{print.check_data}
+\alias{as.data.frame.check_data}
+\alias{as_tibble.check_data}
 \title{check_data}
 \usage{
 check_data(
@@ -16,6 +19,12 @@ check_data(
   impute_seed = 123L,
   keep_all = FALSE
 )
+
+\method{print}{check_data}(x, n = 20, ...)
+
+\method{as.data.frame}{check_data}(x, row.names = NULL, optional = FALSE, ...)
+
+\method{as_tibble}{check_data}(x, ...)
 }
 \arguments{
 \item{data}{A \code{data.frame} (or tibble) to check.}
@@ -24,7 +33,7 @@ check_data(
 If \code{NULL} (default), all columns in \code{data} except \code{id_col} are checked.}
 
 \item{id_col}{Optional character vector of identifier column name(s) in
-\code{data} (e.g., \code{"sub"} or \code{c("sub", "ses")}) to include in the output table
+\code{data} (e.g., \code{"sub"} or \code{c("sub", "ses")}) to include in the flag table
 when \code{keep_all = FALSE}. Default is \code{NULL}.}
 
 \item{univariate_method}{Character vector of univariate outlier method(s)
@@ -57,26 +66,50 @@ values prior to multivariate outlier detection. Default is \code{5L}.}
 reproducible temporary imputation (set to \code{NULL} for unseeded). Default is
 \code{123L}.}
 
-\item{keep_all}{Logical. If \code{FALSE} (default), returns only \code{id_col} (if
-provided) and the generated check columns. If \code{TRUE}, returns all original
-columns of \code{data} followed by the generated check columns.}
+\item{keep_all}{Logical. If \code{FALSE} (default), the flag table includes only
+\code{id_col} (if provided) and the generated check columns. If \code{TRUE}, the
+flag table includes all original columns of \code{data} followed by the
+generated check columns.}
+
+\item{x}{A \code{"check_data"} object returned by \code{check_data()}.}
+
+\item{n}{Maximum number of flagged rows to display. Default is \code{20} (use
+\code{Inf} to show all flagged rows).}
+
+\item{...}{Additional arguments passed to underlying methods.}
+
+\item{row.names}{Passed to \code{\link[base:as.data.frame]{base::as.data.frame()}}.}
+
+\item{optional}{Passed to \code{\link[base:as.data.frame]{base::as.data.frame()}}.}
 }
 \value{
-A \code{data.frame} (or \code{tibble} if \code{data} is a \code{tibble}) with the same
-row count and row order as \code{data}, containing \verb{<var>_missing},
-\verb{<var>_outlier_uni} (for numeric variables), and final summary columns
-\code{n_missing}, \code{n_outliers_uni}, \code{outlier_mv}, and \code{any_flag}.
+A logical vector of class \code{c("check_data", "logical")} with length
+\code{nrow(data)} (\code{TRUE} where \code{check_data == 1L}, \code{FALSE} otherwise). The
+full binary flag table (\verb{<var>_missing}, \verb{<var>_outlier_uni}, \code{n_missing},
+\code{n_outliers_uni}, \code{outlier_mv}, \code{check_data}) is stored in
+\code{attr(x, "data")} and returned by \code{as.data.frame(x)} or
+\code{tibble::as_tibble(x)}.
+
+Invisibly returns \code{x} (for \code{print()}).
+
+For \code{as.data.frame()}, the binary flag table as a \code{data.frame}.
+
+For \code{as_tibble()}, the binary flag table as a \code{tibble}.
 }
 \description{
 Check a set of variables in a data frame for missing data,
-univariate outliers, and multivariate outliers, returning a row-level
-table of binary flags (\code{0}/\code{1}) and summary counts. Outlier detection is
-powered by \code{\link[performance:check_outliers]{performance::check_outliers()}}, and missing numeric values are
+univariate outliers, and multivariate outliers. Mimicking
+\code{\link[performance:check_outliers]{performance::check_outliers()}}, \code{check_data()} returns a logical vector
+(\code{TRUE} when a row has missing data or any outlier) with the full
+row-level binary flag table stored in \code{attr(x, "data")} (accessible via
+\code{as.data.frame()} or \code{tibble::as_tibble()}). Outlier detection is powered
+by \code{\link[performance:check_outliers]{performance::check_outliers()}}, and missing numeric values are
 temporarily imputed via \code{\link[mice:mice]{mice::mice()}} prior to multivariate outlier
 detection.
 }
 \details{
-For each row in \code{data}, \code{check_data()} evaluates:
+For each row in \code{data}, \code{check_data()} computes a binary (\code{0}/\code{1}) flag
+table stored in \code{attr(x, "data")}:
 \enumerate{
 \item \strong{Missing data} (\verb{<var>_missing} for every variable in \code{vars}): \code{1L} if
 the value is \code{NA} (or \code{NaN}), \code{0L} otherwise.
@@ -103,10 +136,21 @@ univariate outliers for that row (\code{NA_integer_} if skipped or no
 numeric variables).
 \item \code{outlier_mv}: binary multivariate outlier flag (\code{0L}/\code{1L}, or
 \code{NA_integer_} if skipped, failed, or all numeric variables are missing).
-\item \code{any_flag}: binary flag (\code{1L} if \code{n_missing > 0}, \code{n_outliers_uni > 0},
+\item \code{check_data}: binary flag (\code{1L} if \code{n_missing > 0}, \code{n_outliers_uni > 0},
 or \code{outlier_mv == 1}; \code{0L} otherwise).
 }
 }
+
+Because the returned object is a logical vector (\code{class = c("check_data", "logical")}), base functions such as \code{\link[base:which]{base::which()}}, \code{sum()}, \code{mean()}, and
+logical subsetting (\code{df[!flags, ]}) work natively without masking
+\code{base::which()}.
+
+Printing a \code{"check_data"} object displays a concise summary including the
+percentage of rows flagged (\verb{> 0}) for each generated column and a table of
+all flagged rows (\code{check_data == 1L}), listing missing variables and
+variable-level outlier values tagged with \code{(uni)}, \code{(mv)}, or \verb{(uni, mv)}.
+Use \code{as.data.frame()} or \code{tibble::as_tibble()} to extract the full binary
+flag table.
 }
 \examples{
 set.seed(42)
@@ -120,11 +164,12 @@ df <- data.frame(
 flags <- check_data(df, vars = c("x", "y", "grp"), id_col = "id")
 flags
 
-# Filter to rows with no missing data or outliers
-clean_df <- df[flags$any_flag == 0L, ]
+# Native base::which() and logical subsetting
+which(flags)
+clean_df <- df[!flags, ]
 
-# Or keep all original columns alongside the check flags
-check_data(df, vars = c("x", "y"), id_col = "id", keep_all = TRUE)
+# Extract the full binary flag table
+as.data.frame(flags)
 }
 \concept{data_wrangle}
 \concept{stats}

@@ -3,14 +3,18 @@
 #' @concept stats
 #' @md
 #' @description Check a set of variables in a data frame for missing data,
-#'   univariate outliers, and multivariate outliers, returning a row-level
-#'   table of binary flags (`0`/`1`) and summary counts. Outlier detection is
-#'   powered by [performance::check_outliers()], and missing numeric values are
+#'   univariate outliers, and multivariate outliers. Mimicking
+#'   [performance::check_outliers()], `check_data()` returns a logical vector
+#'   (`TRUE` when a row has missing data or any outlier) with the full
+#'   row-level binary flag table stored in `attr(x, "data")` (accessible via
+#'   `as.data.frame()` or `tibble::as_tibble()`). Outlier detection is powered
+#'   by [performance::check_outliers()], and missing numeric values are
 #'   temporarily imputed via [mice::mice()] prior to multivariate outlier
 #'   detection.
 #'
 #' @details
-#' For each row in `data`, `check_data()` evaluates:
+#' For each row in `data`, `check_data()` computes a binary (`0`/`1`) flag
+#' table stored in `attr(x, "data")`:
 #'
 #' 1. **Missing data** (`<var>_missing` for every variable in `vars`): `1L` if
 #'    the value is `NA` (or `NaN`), `0L` otherwise.
@@ -36,14 +40,26 @@
 #'      numeric variables).
 #'    - `outlier_mv`: binary multivariate outlier flag (`0L`/`1L`, or
 #'      `NA_integer_` if skipped, failed, or all numeric variables are missing).
-#'    - `any_flag`: binary flag (`1L` if `n_missing > 0`, `n_outliers_uni > 0`,
+#'    - `check_data`: binary flag (`1L` if `n_missing > 0`, `n_outliers_uni > 0`,
 #'      or `outlier_mv == 1`; `0L` otherwise).
+#'
+#' Because the returned object is a logical vector (`class = c("check_data",
+#' "logical")`), base functions such as [base::which()], `sum()`, `mean()`, and
+#' logical subsetting (`df[!flags, ]`) work natively without masking
+#' `base::which()`.
+#'
+#' Printing a `"check_data"` object displays a concise summary including the
+#' percentage of rows flagged (`> 0`) for each generated column and a table of
+#' all flagged rows (`check_data == 1L`), listing missing variables and
+#' variable-level outlier values tagged with `(uni)`, `(mv)`, or `(uni, mv)`.
+#' Use `as.data.frame()` or `tibble::as_tibble()` to extract the full binary
+#' flag table.
 #'
 #' @param data A `data.frame` (or tibble) to check.
 #' @param vars Optional character vector of column names in `data` to check.
 #'   If `NULL` (default), all columns in `data` except `id_col` are checked.
 #' @param id_col Optional character vector of identifier column name(s) in
-#'   `data` (e.g., `"sub"` or `c("sub", "ses")`) to include in the output table
+#'   `data` (e.g., `"sub"` or `c("sub", "ses")`) to include in the flag table
 #'   when `keep_all = FALSE`. Default is `NULL`.
 #' @param univariate_method Character vector of univariate outlier method(s)
 #'   supported by [performance::check_outliers()]: any subset of
@@ -69,14 +85,17 @@
 #' @param impute_seed Optional single integer seed passed to [mice::mice()] for
 #'   reproducible temporary imputation (set to `NULL` for unseeded). Default is
 #'   `123L`.
-#' @param keep_all Logical. If `FALSE` (default), returns only `id_col` (if
-#'   provided) and the generated check columns. If `TRUE`, returns all original
-#'   columns of `data` followed by the generated check columns.
+#' @param keep_all Logical. If `FALSE` (default), the flag table includes only
+#'   `id_col` (if provided) and the generated check columns. If `TRUE`, the
+#'   flag table includes all original columns of `data` followed by the
+#'   generated check columns.
 #'
-#' @return A `data.frame` (or `tibble` if `data` is a `tibble`) with the same
-#'   row count and row order as `data`, containing `<var>_missing`,
-#'   `<var>_outlier_uni` (for numeric variables), and final summary columns
-#'   `n_missing`, `n_outliers_uni`, `outlier_mv`, and `any_flag`.
+#' @return A logical vector of class `c("check_data", "logical")` with length
+#'   `nrow(data)` (`TRUE` where `check_data == 1L`, `FALSE` otherwise). The
+#'   full binary flag table (`<var>_missing`, `<var>_outlier_uni`, `n_missing`,
+#'   `n_outliers_uni`, `outlier_mv`, `check_data`) is stored in
+#'   `attr(x, "data")` and returned by `as.data.frame(x)` or
+#'   `tibble::as_tibble(x)`.
 #'
 #' @export
 #' @importFrom mice complete mice
@@ -95,11 +114,12 @@
 #' flags <- check_data(df, vars = c("x", "y", "grp"), id_col = "id")
 #' flags
 #'
-#' # Filter to rows with no missing data or outliers
-#' clean_df <- df[flags$any_flag == 0L, ]
+#' # Native base::which() and logical subsetting
+#' which(flags)
+#' clean_df <- df[!flags, ]
 #'
-#' # Or keep all original columns alongside the check flags
-#' check_data(df, vars = c("x", "y"), id_col = "id", keep_all = TRUE)
+#' # Extract the full binary flag table
+#' as.data.frame(flags)
 check_data <- function(data,
                        vars = NULL,
                        id_col = NULL,
@@ -257,6 +277,8 @@ check_data <- function(data,
   # 3. Multivariate outliers (with temporary mice::mice() imputation if needed)
   # ---------------------------------------------------------------------------
   outlier_mv <- rep(NA_integer_, n_rows)
+  mv_vars <- character(0L)
+  mv_imputed <- FALSE
 
   if (!is.null(multivariate_method) && n_rows > 0L && length(numeric_vars) >= 2L) {
     num_df <- as.data.frame(
@@ -320,6 +342,7 @@ check_data <- function(data,
             call. = FALSE
           )
         } else {
+          mv_imputed <- TRUE
           mv_flags_mat <- matrix(NA, nrow = n_rows, ncol = impute_m)
           mv_err <- NULL
 
@@ -370,7 +393,7 @@ check_data <- function(data,
   }
 
   # ---------------------------------------------------------------------------
-  # 4. Summary columns and final table assembly
+  # 4. Summary columns, flag table attribute, and logical return vector
   # ---------------------------------------------------------------------------
   n_missing <- if (n_rows > 0L) as.integer(rowSums(miss_mat)) else integer(0L)
 
@@ -382,7 +405,7 @@ check_data <- function(data,
     as.integer(rowSums(uni_mat == 1L, na.rm = TRUE))
   }
 
-  any_flag <- if (n_rows == 0L) {
+  check_flag <- if (n_rows == 0L) {
     integer(0L)
   } else {
     as.integer(
@@ -395,29 +418,264 @@ check_data <- function(data,
   check_cols$n_missing <- n_missing
   check_cols$n_outliers_uni <- n_outliers_uni
   check_cols$outlier_mv <- outlier_mv
-  check_cols$any_flag <- any_flag
+  check_cols$check_data <- check_flag
 
   checks_df <- as.data.frame(check_cols, stringsAsFactors = FALSE, check.names = FALSE)
 
   if (keep_all) {
-    out <- cbind(as.data.frame(data, stringsAsFactors = FALSE, check.names = FALSE), checks_df)
+    flag_tbl <- cbind(as.data.frame(data, stringsAsFactors = FALSE, check.names = FALSE), checks_df)
   } else if (!is.null(id_col)) {
     id_df <- as.data.frame(data[, id_col, drop = FALSE], stringsAsFactors = FALSE, check.names = FALSE)
-    out <- cbind(id_df, checks_df)
+    flag_tbl <- cbind(id_df, checks_df)
   } else {
-    out <- checks_df
+    flag_tbl <- checks_df
   }
 
-  rownames(out) <- NULL
+  rownames(flag_tbl) <- NULL
 
   if (was_tibble) {
-    out <- tibble::as_tibble(out)
+    flag_tbl <- tibble::as_tibble(flag_tbl)
   }
+
+  # Store lightweight metadata for print.check_data() (only raw values of flagged rows)
+  flagged_idx <- which(check_flag == 1L)
+  flagged_raw <- if (length(flagged_idx) > 0L && length(numeric_vars) > 0L) {
+    raw_sub <- as.data.frame(
+      data[flagged_idx, numeric_vars, drop = FALSE],
+      stringsAsFactors = FALSE,
+      check.names = FALSE
+    )
+    rownames(raw_sub) <- as.character(flagged_idx)
+    raw_sub
+  } else {
+    NULL
+  }
+
+  out <- as.logical(check_flag)
+  attr(out, "data") <- flag_tbl
+  attr(out, "check_data_meta") <- list(
+    n_rows = as.integer(n_rows),
+    vars = vars,
+    numeric_vars = numeric_vars,
+    mv_vars = mv_vars,
+    id_col = id_col,
+    check_cols = names(check_cols),
+    univariate_method = univariate_method,
+    multivariate_method = multivariate_method,
+    impute_m = impute_m,
+    mv_imputed = mv_imputed,
+    flagged_idx = as.integer(flagged_idx),
+    flagged_raw = flagged_raw
+  )
+  class(out) <- c("check_data", "logical")
 
   out
 }
 
+#' @rdname check_data
+#' @md
+#' @param x A `"check_data"` object returned by `check_data()`.
+#' @param n Maximum number of flagged rows to display. Default is `20` (use
+#'   `Inf` to show all flagged rows).
+#' @param ... Additional arguments passed to underlying methods.
+#' @return Invisibly returns `x` (for `print()`).
+#' @export
+print.check_data <- function(x, n = 20, ...) {
+  tbl <- attr(x, "data")
+  meta <- attr(x, "check_data_meta")
+  if (is.null(tbl) || is.null(meta) || length(x) != nrow(tbl)) {
+    print(as.logical(x), ...)
+    return(invisible(x))
+  }
+
+  n_rows <- nrow(tbl)
+  vars <- meta$vars
+  num_vars <- meta$numeric_vars
+  mv_vars <- if (length(meta$mv_vars) > 0L) meta$mv_vars else num_vars
+  id_col <- meta$id_col
+
+  flagged_idx <- which(as.logical(x))
+  n_flagged <- length(flagged_idx)
+  pct_flagged <- if (n_rows > 0L) 100 * n_flagged / n_rows else 0
+
+  cat("\n=== check_data Summary ===\n")
+  cat(sprintf(
+    "Rows: %d | Variables checked: %d (%s) | Flagged rows: %d (%.1f%%)\n",
+    n_rows,
+    length(vars),
+    paste(vars, collapse = ", "),
+    n_flagged,
+    pct_flagged
+  ))
+
+  uni_label <- if (is.null(meta$univariate_method)) {
+    "none"
+  } else {
+    paste(meta$univariate_method, collapse = ", ")
+  }
+  mv_label <- if (is.null(meta$multivariate_method)) {
+    "none"
+  } else {
+    base_mv <- paste(meta$multivariate_method, collapse = ", ")
+    if (isTRUE(meta$mv_imputed)) {
+      sprintf("%s (mice m = %d)", base_mv, meta$impute_m)
+    } else {
+      base_mv
+    }
+  }
+  cat(sprintf("Methods: univariate = %s | multivariate = %s\n", uni_label, mv_label))
+
+  # Column-level % summary across all generated columns
+  gen_cols <- intersect(meta$check_cols, colnames(tbl))
+  if (length(gen_cols) > 0L) {
+    col_n <- integer(length(gen_cols))
+    col_pct <- character(length(gen_cols))
+    for (j in seq_along(gen_cols)) {
+      v_col <- tbl[[gen_cols[j]]]
+      if (n_rows == 0L || all(is.na(v_col))) {
+        col_n[j] <- NA_integer_
+        col_pct[j] <- "NA"
+      } else {
+        cnt <- as.integer(sum(v_col > 0, na.rm = TRUE))
+        col_n[j] <- cnt
+        col_pct[j] <- sprintf("%.1f%%", 100 * cnt / n_rows)
+      }
+    }
+    col_summary <- data.frame(
+      column = gen_cols,
+      n = col_n,
+      pct = col_pct,
+      stringsAsFactors = FALSE
+    )
+    cat("\nColumn summary (% of rows > 0):\n")
+    print(col_summary, row.names = FALSE, right = FALSE)
+  }
+
+  if (n_flagged == 0L) {
+    cat("\nOK: No missing data or outliers detected.\n\n")
+    return(invisible(x))
+  }
+
+  raw_df <- meta$flagged_raw
+  miss_str <- character(n_flagged)
+  out_vals <- character(n_flagged)
+
+  for (k in seq_len(n_flagged)) {
+    i <- flagged_idx[k]
+
+    # Missing variables for this row
+    m_vars <- vars[vapply(
+      vars,
+      function(v) {
+        cn <- paste0(v, "_missing")
+        cn %in% colnames(tbl) && isTRUE(tbl[[cn]][i] == 1L)
+      },
+      logical(1)
+    )]
+    miss_str[k] <- if (length(m_vars) > 0L) paste(m_vars, collapse = ", ") else "-"
+
+    # Univariate outlier variables for this row
+    u_vars <- num_vars[vapply(
+      num_vars,
+      function(v) {
+        cn <- paste0(v, "_outlier_uni")
+        cn %in% colnames(tbl) && isTRUE(tbl[[cn]][i] == 1L)
+      },
+      logical(1)
+    )]
+    has_uni <- length(u_vars) > 0L
+    has_mv <- "outlier_mv" %in% colnames(tbl) && isTRUE(tbl$outlier_mv[i] == 1L)
+
+    if (has_uni && has_mv) {
+      show_vars <- unique(c(mv_vars, u_vars))
+      out_vals[k] <- .format_tagged_values(raw_df, k, show_vars, u_vars = u_vars, mv_vars = mv_vars)
+    } else if (has_uni) {
+      out_vals[k] <- .format_tagged_values(raw_df, k, u_vars, u_vars = u_vars, mv_vars = character(0L))
+    } else if (has_mv) {
+      out_vals[k] <- .format_tagged_values(raw_df, k, mv_vars, u_vars = character(0L), mv_vars = mv_vars)
+    } else {
+      out_vals[k] <- "-"
+    }
+  }
+
+  summary_tbl <- data.frame(
+    row = as.integer(flagged_idx),
+    stringsAsFactors = FALSE
+  )
+  if (!is.null(id_col) && all(id_col %in% colnames(tbl))) {
+    id_sub <- as.data.frame(tbl[flagged_idx, id_col, drop = FALSE], stringsAsFactors = FALSE)
+    rownames(id_sub) <- NULL
+    summary_tbl <- cbind(summary_tbl, id_sub)
+  }
+  summary_tbl$missing <- miss_str
+  summary_tbl$outlier_values <- out_vals
+
+  cat("\nFlagged rows (check_data == 1):\n")
+  show_n <- if (is.infinite(n)) n_flagged else min(n_flagged, max(0L, as.integer(n)))
+  if (show_n > 0L) {
+    print(summary_tbl[seq_len(show_n), , drop = FALSE], row.names = FALSE, right = FALSE)
+  }
+  if (n_flagged > show_n) {
+    cat(sprintf("... and %d more flagged row(s) (use print(x, n = Inf) to show all)\n", n_flagged - show_n))
+  }
+  cat("\n")
+
+  invisible(x)
+}
+
+#' @rdname check_data
+#' @md
+#' @param row.names Passed to [base::as.data.frame()].
+#' @param optional Passed to [base::as.data.frame()].
+#' @return For `as.data.frame()`, the binary flag table as a `data.frame`.
+#' @export
+as.data.frame.check_data <- function(x, row.names = NULL, optional = FALSE, ...) {
+  as.data.frame(attr(x, "data"), row.names = row.names, optional = optional, ...)
+}
+
+#' @rdname check_data
+#' @md
+#' @return For `as_tibble()`, the binary flag table as a `tibble`.
+#' @exportS3Method tibble::as_tibble
+as_tibble.check_data <- function(x, ...) {
+  tibble::as_tibble(attr(x, "data"), ...)
+}
+
 # Internal helpers ------------------------------------------------------------
+
+.format_tagged_values <- function(raw_df, row_pos, vars, u_vars, mv_vars) {
+  if (is.null(raw_df) || length(vars) == 0L) {
+    return("-")
+  }
+  vars <- intersect(vars, colnames(raw_df))
+  if (length(vars) == 0L) {
+    return("-")
+  }
+  parts <- vapply(
+    vars,
+    function(v) {
+      val <- raw_df[[v]][row_pos]
+      val_str <- if (is.na(val)) {
+        "NA"
+      } else if (is.numeric(val)) {
+        format(signif(val, 4), trim = TRUE, scientific = FALSE)
+      } else {
+        as.character(val)
+      }
+      tags <- c(
+        if (v %in% u_vars) "uni",
+        if (v %in% mv_vars) "mv"
+      )
+      if (length(tags) > 0L) {
+        sprintf("%s = %s (%s)", v, val_str, paste(tags, collapse = ", "))
+      } else {
+        sprintf("%s = %s", v, val_str)
+      }
+    },
+    character(1)
+  )
+  paste(parts, collapse = ", ")
+}
 
 .validate_outlier_method <- function(method, choices, arg_name) {
   if (is.null(method)) {
