@@ -3,17 +3,17 @@
 #'
 #' @return time
 #' @export
-#' @importFrom glue glue
 #'
 #' @examples
 #' start_time <- print_header()
 print_header <- function() {
   start_datetime <- Sys.time()
   sys_info <- Sys.info()
-  cat('\n')
-  cat(glue("date:\t\t{start_datetime}"), "\n")
-  cat(glue("hostname:\t{sys_info[['nodename']]}"), '\n')
-  cat(glue("user:\t\t{sys_info[['user']]}"), '\n\n')
+  .print_kv(list(
+    date = start_datetime,
+    hostname = sys_info[["nodename"]],
+    user = sys_info[["user"]]
+  ))
   return(start_datetime)
 }
 
@@ -24,7 +24,6 @@ print_header <- function() {
 #'
 #' @return Invisibly returns \code{NULL}; prints elapsed time.
 #' @export
-#' @importFrom glue glue
 #'
 #' @examples
 #' start_time <- Sys.time()
@@ -32,10 +31,6 @@ print_header <- function() {
 print_footer <- function(start_datetime) {
   end_datetime <- Sys.time()
   sys_info <- Sys.info()
-  cat("\n")
-  cat(glue("date:\t\t{end_datetime}"), '\n')
-  cat(glue("hostname:\t{sys_info[['nodename']]}"), '\n')
-  cat(glue("user:\t\t{sys_info[['user']]}"), '\n')
   duration <- end_datetime - start_datetime
   duration <- as.numeric(duration, units = "secs")
   days <- floor(duration / 86400)
@@ -44,8 +39,26 @@ print_footer <- function(start_datetime) {
   duration <- duration %% 3600
   minutes <- floor(duration / 60)
   seconds <- duration %% 60
-  cat(glue("duration:\t{sprintf('%02d:%02d:%02d:%06.3f', days, hours, minutes, seconds)}"), '\n\n')
+  .print_kv(list(
+    date = end_datetime,
+    hostname = sys_info[["nodename"]],
+    user = sys_info[["user"]],
+    duration = sprintf("%02d:%02d:%02d:%06.3f", days, hours, minutes, seconds)
+  ))
   invisible(NULL)
+}
+
+.print_kv <- function(kv) {
+  labels <- paste0(names(kv), ":")
+  values <- vapply(
+    kv,
+    function(x) if (length(x) == 0L) "" else paste(as.character(x), collapse = " "),
+    character(1),
+    USE.NAMES = FALSE
+  )
+  width <- max(nchar(labels, type = "width"))
+  lines <- sprintf("%-*s %s", width, labels, values)
+  cat("\n", paste(lines, collapse = "\n"), "\n\n", sep = "")
 }
 
 #' error_msg

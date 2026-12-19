@@ -12,16 +12,16 @@ test_that("print_header aligns key-value output with spaces and returns POSIXct"
   expect_match(kv_lines[2], "^hostname: \\S")
   expect_match(kv_lines[3], "^user:     \\S")
 
-  val_starts <- regexpr("(?<=:[[:space:]]+)\\S", kv_lines, perl = TRUE)
+  val_starts <- regexpr("^[^:]+:[[:space:]]+\\K\\S", kv_lines, perl = TRUE)
   expect_equal(as.integer(val_starts), rep(11L, 3L))
 })
 
 test_that("print_footer aligns key-value output with spaces and matches header column", {
   start_time <- Sys.time() - 65.125
-  res <- withVisible(capture.output(val <- print_footer(start_time)))
-  out <- res$value
+  out <- capture.output(res <- withVisible(print_footer(start_time)))
 
-  expect_null(val)
+  expect_null(res$value)
+  expect_false(res$visible)
   expect_false(any(grepl("\t", out, fixed = TRUE)))
 
   kv_lines <- out[nzchar(out)]
@@ -33,6 +33,6 @@ test_that("print_footer aligns key-value output with spaces and matches header c
   expect_match(kv_lines[3], "^user:     \\S")
   expect_match(kv_lines[4], "^duration: [0-9]{2}:[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}$")
 
-  val_starts <- regexpr("(?<=:[[:space:]]+)\\S", kv_lines, perl = TRUE)
+  val_starts <- regexpr("^[^:]+:[[:space:]]+\\K\\S", kv_lines, perl = TRUE)
   expect_equal(as.integer(val_starts), rep(11L, 4L))
 })
