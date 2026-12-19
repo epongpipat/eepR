@@ -1,5 +1,6 @@
 # renv::snapshot()
 # usethis::use_version(which = "minor")
+attachment::att_amend_desc()
 testthat::test_local()
 roxygen2::roxygenize()
 pkgdown::build_site()

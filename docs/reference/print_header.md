@@ -25,7 +25,7 @@ Other console messaging helpers:
 ``` r
 start_time <- print_header()
 #> 
-#> date:        2026-12-19 02:10:32.882177 
+#> date:        2026-12-19 02:16:41.907955 
 #> hostname:    Ekarins-MacBook-Pro.local 
 #> user:        ekarinpongpipat 
 #> 
