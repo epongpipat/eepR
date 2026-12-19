@@ -32,8 +32,8 @@ Other console messaging helpers:
 start_time <- Sys.time()
 print_footer(start_time)
 #> 
-#> date:        2026-12-17 14:09:05.283114 
-#> hostname:    ekarins-mbp.montefiore.org 
+#> date:        2026-12-19 00:43:28.880063 
+#> hostname:    Ekarins-MacBook-Pro.local 
 #> user:        ekarinpongpipat 
 #> duration:    00:00:00:0.000 
 #> 

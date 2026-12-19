@@ -133,6 +133,8 @@ xfun::pkg_attach2(deps)
   : flatten_dimension
 - [`flatten_dimension_all()`](https://ekarinpongpipat.com/eepR/reference/flatten_dimension_all.md)
   : flatten_dimension_all
+- [`get_time_since_ref_ses()`](https://ekarinpongpipat.com/eepR/reference/get_time_since_ref_ses.md)
+  : get_time_since_ref_ses
 - [`is_centered()`](https://ekarinpongpipat.com/eepR/reference/is_centered.md)
   : is_centered
 - [`is_scaled()`](https://ekarinpongpipat.com/eepR/reference/is_scaled.md)

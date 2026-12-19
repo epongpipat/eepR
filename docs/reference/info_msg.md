@@ -30,5 +30,5 @@ Other console messaging helpers:
 
 ``` r
 info_msg("example info")
-#> [2026-12-17 14:08:31] [INFO] example info 
+#> [2026-12-19 00:42:54] [INFO] example info 
 ```
