@@ -31,6 +31,6 @@ Other console messaging helpers:
 ``` r
 try(error_msg("example error"))
 #> Error in error_msg("example error") : 
-#>   [2026-12-19 03:05:54] [ERROR] example error
+#>   [2026-12-19 03:35:31] [ERROR] example error
 #> 
 ```

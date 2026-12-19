@@ -9,6 +9,9 @@
 - [`check_contrast_orthogonality()`](https://ekarinpongpipat.com/eepR/reference/check_contrast_orthogonality.md)
   : check_contrast_orthogonality
 - [`check_data()`](https://ekarinpongpipat.com/eepR/reference/check_data.md)
+  [`print(`*`<check_data>`*`)`](https://ekarinpongpipat.com/eepR/reference/check_data.md)
+  [`as.data.frame(`*`<check_data>`*`)`](https://ekarinpongpipat.com/eepR/reference/check_data.md)
+  [`as_tibble(`*`<check_data>`*`)`](https://ekarinpongpipat.com/eepR/reference/check_data.md)
   : check_data
 - [`cor2apa()`](https://ekarinpongpipat.com/eepR/reference/cor2apa.md) :
   cor2apa
@@ -94,6 +97,9 @@
 - [`append_suffix_to_colnames()`](https://ekarinpongpipat.com/eepR/reference/append_suffix_to_colnames.md)
   : append_suffix_to_colnames
 - [`check_data()`](https://ekarinpongpipat.com/eepR/reference/check_data.md)
+  [`print(`*`<check_data>`*`)`](https://ekarinpongpipat.com/eepR/reference/check_data.md)
+  [`as.data.frame(`*`<check_data>`*`)`](https://ekarinpongpipat.com/eepR/reference/check_data.md)
+  [`as_tibble(`*`<check_data>`*`)`](https://ekarinpongpipat.com/eepR/reference/check_data.md)
   : check_data
 - [`flatten_dimension()`](https://ekarinpongpipat.com/eepR/reference/flatten_dimension.md)
   : flatten_dimension

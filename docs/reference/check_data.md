@@ -1,9 +1,14 @@
 # check_data
 
 Check a set of variables in a data frame for missing data, univariate
-outliers, and multivariate outliers, returning a row-level table of
-binary flags (`0`/`1`) and summary counts. Outlier detection is powered
-by
+outliers, and multivariate outliers. Mimicking
+[`performance::check_outliers()`](https://easystats.github.io/performance/reference/check_outliers.html),
+`check_data()` returns a logical vector (`TRUE` when a row has missing
+data or any outlier) with the full row-level binary flag table stored in
+`attr(x, "data")` (accessible via
+[`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) or
+[`tibble::as_tibble()`](https://tibble.tidyverse.org/reference/as_tibble.html)).
+Outlier detection is powered by
 [`performance::check_outliers()`](https://easystats.github.io/performance/reference/check_outliers.html),
 and missing numeric values are temporarily imputed via
 [`mice::mice()`](https://amices.org/mice/reference/mice.html) prior to
@@ -24,6 +29,15 @@ check_data(
   impute_seed = 123L,
   keep_all = FALSE
 )
+
+# S3 method for class 'check_data'
+print(x, n = 20, ...)
+
+# S3 method for class 'check_data'
+as.data.frame(x, row.names = NULL, optional = FALSE, ...)
+
+# S3 method for class 'check_data'
+as_tibble(x, ...)
 ```
 
 ## Arguments
@@ -40,8 +54,8 @@ check_data(
 - id_col:
 
   Optional character vector of identifier column name(s) in `data`
-  (e.g., `"sub"` or `c("sub", "ses")`) to include in the output table
-  when `keep_all = FALSE`. Default is `NULL`.
+  (e.g., `"sub"` or `c("sub", "ses")`) to include in the flag table when
+  `keep_all = FALSE`. Default is `NULL`.
 
 - univariate_method:
 
@@ -92,20 +106,55 @@ check_data(
 
 - keep_all:
 
-  Logical. If `FALSE` (default), returns only `id_col` (if provided) and
-  the generated check columns. If `TRUE`, returns all original columns
-  of `data` followed by the generated check columns.
+  Logical. If `FALSE` (default), the flag table includes only `id_col`
+  (if provided) and the generated check columns. If `TRUE`, the flag
+  table includes all original columns of `data` followed by the
+  generated check columns.
+
+- x:
+
+  A `"check_data"` object returned by `check_data()`.
+
+- n:
+
+  Maximum number of flagged rows to display. Default is `20` (use `Inf`
+  to show all flagged rows).
+
+- ...:
+
+  Additional arguments passed to underlying methods.
+
+- row.names:
+
+  Passed to
+  [`base::as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html).
+
+- optional:
+
+  Passed to
+  [`base::as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html).
 
 ## Value
 
-A `data.frame` (or `tibble` if `data` is a `tibble`) with the same row
-count and row order as `data`, containing `<var>_missing`,
-`<var>_outlier_uni` (for numeric variables), and final summary columns
-`n_missing`, `n_outliers_uni`, `outlier_mv`, and `any_flag`.
+A logical vector of class `c("check_data", "logical")` with length
+`nrow(data)` (`TRUE` where `check_data == 1L`, `FALSE` otherwise). The
+full binary flag table (`<var>_missing`, `<var>_outlier_uni`,
+`n_missing`, `n_outliers_uni`, `outlier_mv`, `check_data`) is stored in
+`attr(x, "data")` and returned by `as.data.frame(x)` or
+`tibble::as_tibble(x)`.
+
+Invisibly returns `x` (for
+[`print()`](https://rdrr.io/r/base/print.html)).
+
+For [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html), the
+binary flag table as a `data.frame`.
+
+For `as_tibble()`, the binary flag table as a `tibble`.
 
 ## Details
 
-For each row in `data`, `check_data()` evaluates:
+For each row in `data`, `check_data()` computes a binary (`0`/`1`) flag
+table stored in `attr(x, "data")`:
 
 1.  **Missing data** (`<var>_missing` for every variable in `vars`):
     `1L` if the value is `NA` (or `NaN`), `0L` otherwise.
@@ -143,8 +192,25 @@ For each row in `data`, `check_data()` evaluates:
       `NA_integer_` if skipped, failed, or all numeric variables are
       missing).
 
-    - `any_flag`: binary flag (`1L` if `n_missing > 0`,
+    - `check_data`: binary flag (`1L` if `n_missing > 0`,
       `n_outliers_uni > 0`, or `outlier_mv == 1`; `0L` otherwise).
+
+Because the returned object is a logical vector
+(`class = c("check_data", "logical")`), base functions such as
+[`base::which()`](https://rdrr.io/r/base/which.html),
+[`sum()`](https://rdrr.io/r/base/sum.html),
+[`mean()`](https://rdrr.io/r/base/mean.html), and logical subsetting
+(`df[!flags, ]`) work natively without masking
+[`base::which()`](https://rdrr.io/r/base/which.html).
+
+Printing a `"check_data"` object displays a concise summary including
+the percentage of rows flagged (`> 0`) for each generated column and a
+table of all flagged rows (`check_data == 1L`), listing missing
+variables and variable-level outlier values tagged with `(uni)`, `(mv)`,
+or `(uni, mv)`. Use
+[`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) or
+[`tibble::as_tibble()`](https://tibble.tidyverse.org/reference/as_tibble.html)
+to extract the full binary flag table.
 
 ## Examples
 
@@ -159,6 +225,36 @@ df <- data.frame(
 
 flags <- check_data(df, vars = c("x", "y", "grp"), id_col = "id")
 flags
+#> 
+#> === check_data Summary ===
+#> Rows: 20 | Variables checked: 3 (x, y, grp) | Flagged rows: 2 (10.0%)
+#> Methods: univariate = zscore_robust | multivariate = mahalanobis (mice m = 5)
+#> 
+#> Column summary (% of rows > 0):
+#>  column         n pct  
+#>  x_missing      1 5.0% 
+#>  x_outlier_uni  1 5.0% 
+#>  y_missing      0 0.0% 
+#>  y_outlier_uni  1 5.0% 
+#>  grp_missing    0 0.0% 
+#>  n_missing      1 5.0% 
+#>  n_outliers_uni 2 10.0%
+#>  outlier_mv     2 10.0%
+#>  check_data     2 10.0%
+#> 
+#> Flagged rows (check_data == 1):
+#>  row id  missing outlier_values               
+#>  19  s19 -       x = 30 (uni, mv), y = 50 (mv)
+#>  20  s20 x       x = NA (mv), y = 90 (uni, mv)
+#> 
+
+# Native base::which() and logical subsetting
+which(flags)
+#> [1] 19 20
+clean_df <- df[!flags, ]
+
+# Extract the full binary flag table
+as.data.frame(flags)
 #>     id x_missing x_outlier_uni y_missing y_outlier_uni grp_missing n_missing
 #> 1  s01         0             0         0             0           0         0
 #> 2  s02         0             0         0             0           0         0
@@ -180,73 +276,25 @@ flags
 #> 18 s18         0             0         0             0           0         0
 #> 19 s19         0             1         0             0           0         0
 #> 20 s20         1            NA         0             1           0         1
-#>    n_outliers_uni outlier_mv any_flag
-#> 1               0          0        0
-#> 2               0          0        0
-#> 3               0          0        0
-#> 4               0          0        0
-#> 5               0          0        0
-#> 6               0          0        0
-#> 7               0          0        0
-#> 8               0          0        0
-#> 9               0          0        0
-#> 10              0          0        0
-#> 11              0          0        0
-#> 12              0          0        0
-#> 13              0          0        0
-#> 14              0          0        0
-#> 15              0          0        0
-#> 16              0          0        0
-#> 17              0          0        0
-#> 18              0          0        0
-#> 19              1          1        1
-#> 20              1          1        1
-
-# Filter to rows with no missing data or outliers
-clean_df <- df[flags$any_flag == 0L, ]
-
-# Or keep all original columns alongside the check flags
-check_data(df, vars = c("x", "y"), id_col = "id", keep_all = TRUE)
-#>     id         x        y grp x_missing x_outlier_uni y_missing y_outlier_uni
-#> 1  s01 11.370958 45.11907   A         0             0         0             0
-#> 2  s02  9.435302 52.64023   B         0             0         0             0
-#> 3  s03 10.363128 49.38672   A         0             0         0             0
-#> 4  s04 10.632863 46.43738   B         0             0         0             0
-#> 5  s05 10.404268 49.65617   A         0             0         0             0
-#> 6  s06  9.893875 52.42935   B         0             0         0             0
-#> 7  s07 11.511522 53.79039   A         0             0         0             0
-#> 8  s08  9.905341 49.13906   B         0             0         0             0
-#> 9  s09 12.018424 49.48546   A         0             0         0             0
-#> 10 s10  9.937286 46.47367   B         0             0         0             0
-#> 11 s11 11.304870 50.92019   A         0             0         0             0
-#> 12 s12 12.286645 48.72001   B         0             0         0             0
-#> 13 s13  8.611139 50.91090   A         0             0         0             0
-#> 14 s14  9.721211 51.40967   B         0             0         0             0
-#> 15 s15  9.866679 52.07021   A         0             0         0             0
-#> 16 s16 10.635950 48.78215   B         0             0         0             0
-#> 17 s17  9.715747 51.00991   A         0             0         0             0
-#> 18 s18  7.343545 50.00000   B         0             0         0             0
-#> 19 s19 30.000000 50.00000   A         0             1         0             0
-#> 20 s20        NA 90.00000   B         1            NA         0             1
-#>    n_missing n_outliers_uni outlier_mv any_flag
-#> 1          0              0          0        0
-#> 2          0              0          0        0
-#> 3          0              0          0        0
-#> 4          0              0          0        0
-#> 5          0              0          0        0
-#> 6          0              0          0        0
-#> 7          0              0          0        0
-#> 8          0              0          0        0
-#> 9          0              0          0        0
-#> 10         0              0          0        0
-#> 11         0              0          0        0
-#> 12         0              0          0        0
-#> 13         0              0          0        0
-#> 14         0              0          0        0
-#> 15         0              0          0        0
-#> 16         0              0          0        0
-#> 17         0              0          0        0
-#> 18         0              0          0        0
-#> 19         0              1          1        1
-#> 20         1              1          1        1
+#>    n_outliers_uni outlier_mv check_data
+#> 1               0          0          0
+#> 2               0          0          0
+#> 3               0          0          0
+#> 4               0          0          0
+#> 5               0          0          0
+#> 6               0          0          0
+#> 7               0          0          0
+#> 8               0          0          0
+#> 9               0          0          0
+#> 10              0          0          0
+#> 11              0          0          0
+#> 12              0          0          0
+#> 13              0          0          0
+#> 14              0          0          0
+#> 15              0          0          0
+#> 16              0          0          0
+#> 17              0          0          0
+#> 18              0          0          0
+#> 19              1          1          1
+#> 20              1          1          1
 ```
