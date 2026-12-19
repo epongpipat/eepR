@@ -1,4 +1,5 @@
 test_that("tidy_es and tidy_es_cope_t support multiple comparison corrections (mcc)", {
+  skip_if_not_installed("carData")
   model_fit <- lm(salary ~ rank + discipline, data = carData::Salaries)
   c <- rbind(
     AssocProf_minus_AsstProf = c(0, 1, 0, 0),
@@ -54,6 +55,7 @@ test_that("tidy_es and tidy_es_cope_t support multiple comparison corrections (m
 })
 
 test_that("tidy_es_cope_F and tidy_es with test = 'F' calculate correct SS/MS values", {
+  skip_if_not_installed("carData")
   model_fit <- lm(salary ~ rank + discipline, data = carData::Salaries)
   c <- gen_contrast_ss(model_fit, x = "rank")[-1, ]
   glht_obj <- multcomp::glht(model_fit, c)

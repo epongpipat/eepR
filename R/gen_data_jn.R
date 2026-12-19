@@ -39,9 +39,9 @@ gen_data_jn <- function(data, ci = 0.95) {
   if (!"rh" %in% colnames(data)) {
     stop("Error: 'data' must contain a 'rh' column.")
   }
-  # Check if there are any @ symbols in rh
-  if (!any(grepl("@", data$rh, fixed = TRUE))) {
-    stop("Error: 'rh' column does not contain moderator specifications (missing '@').")
+  # Check if all rows contain @ symbols in rh
+  if (!all(grepl("@", data$rh, fixed = TRUE))) {
+    stop("Error: 'rh' column does not contain moderator specifications for all rows (missing '@').")
   }
   
   # Parse rh column to extract x and moderator values
@@ -61,15 +61,18 @@ gen_data_jn <- function(data, ci = 0.95) {
           kv <- strsplit(pair, "==", fixed = TRUE)[[1]]
           if (length(kv) == 2) {
             k <- kv[1]
-            v <- kv[2]
-            # Remove outer quotes if present
-            v <- gsub('^"|"$', '', v)
-            # Try to convert to numeric
-            v_num <- suppressWarnings(as.numeric(v))
-            if (!is.na(v_num)) {
-              res[[k]] <- v_num
-            } else {
+            v_raw <- kv[2]
+            is_quoted <- grepl('^".*"$', v_raw)
+            v <- gsub('^"|"$', '', v_raw)
+            if (is_quoted) {
               res[[k]] <- v
+            } else {
+              v_num <- suppressWarnings(as.numeric(v))
+              if (!is.na(v_num)) {
+                res[[k]] <- v_num
+              } else {
+                res[[k]] <- v
+              }
             }
           }
         }
@@ -163,6 +166,7 @@ gen_data_jn <- function(data, ci = 0.95) {
 #' @param font_family Font family name for the plot text. If `NULL` (default), dynamically checks and uses `"Arial"`, falling back to `"Helvetica"`, then `"sans"`.
 #' @param legend.position Character vector specifying the legend position: `"bottom"` (default) or `"right"`.
 #' @param slope.symbol Character vector specifying the symbol to represent the slope in the y-axis label: `"b"` (italicized b, default), `"beta"` (italicized Greek beta), `"bhat"` (italicized b with a hat), or `"betahat"` (Greek beta with a hat).
+#' @param font_size_max Numeric maximum font size in points for plot text. Default is `7`.
 #' @param x_digits Integer specifying the number of decimal places for rounding the x-axis tick labels. Default is `NULL` (no rounding).
 #' @param y_digits Integer specifying the number of decimal places for rounding the y-axis tick labels. Default is `NULL` (no rounding).
 #' @param x_scientific Logical flag indicating whether to use clean plotmath scientific notation formatting for the x-axis tick labels. Default is `TRUE`.
@@ -192,45 +196,40 @@ gen_data_jn <- function(data, ci = 0.95) {
 #' df_tidy_cope2 <- tidy_es(multcomp::glht(fit2, c2), mcc = "none")
 #' plot(gen_data_jn(df_tidy_cope2), scales = "free_y", nrow = 1, font_size_max = 10)
 plot.jn_df <- function(x, scales = "fixed", nrow = NULL, ncol = NULL, font_family = NULL, legend.position = c("bottom", "right"), slope.symbol = c("b", "beta", "bhat", "betahat"), font_size_max = 7, x_digits = NULL, y_digits = NULL, x_scientific = TRUE, y_scientific = TRUE, ...) {
+  scales <- match.arg(scales, c("fixed", "free_y", "free_x", "free"))
   legend.position <- match.arg(legend.position)
   slope.symbol <- match.arg(slope.symbol)
   
   # Factory function for custom axis label formatter
   make_axis_formatter <- function(digits = NULL, scientific = TRUE) {
     function(val_vec) {
-      if (length(val_vec) == 0 || all(is.na(val_vec))) return(character(0))
+      if (length(val_vec) == 0) return(character(0))
+      if (all(is.na(val_vec))) return(rep(NA_character_, length(val_vec)))
       
       # Determine scientific notation based on raw formatting per element
-      any_scientific <- any(sapply(val_vec, function(v) {
+      any_scientific <- any(vapply(val_vec, function(v) {
         if (is.na(v)) return(FALSE)
         grepl("e", format(v))
-      }))
-      
-      if (!is.null(digits)) {
-        val_vec <- round(val_vec, digits)
-      }
+      }, logical(1L)))
       
       if (scientific && any_scientific) {
         s <- scales::scientific(val_vec)
-        formatted <- sapply(s, function(v) {
-          if (is.na(v)) return(NA)
+        formatted <- vapply(s, function(v) {
+          if (is.na(v)) return("NA")
           if (v == "0e+00" || v == "0") return("0")
           parts <- strsplit(v, "e")[[1]]
           base <- as.numeric(parts[1])
           exp <- as.numeric(parts[2])
           
-          if (exp == 0) {
-            if (!is.null(digits)) {
-              return(paste0("\"", format(base, nsmall = digits, trim = TRUE), "\""))
-            } else {
-              return(parts[1])
-            }
-          }
-          
           if (!is.null(digits)) {
+            base <- round(base, digits)
             base_str_expr <- paste0("\"", format(base, nsmall = digits, trim = TRUE), "\"")
           } else {
             base_str_expr <- parts[1]
+          }
+          
+          if (exp == 0) {
+            return(base_str_expr)
           }
           
           if (base_str_expr == "1" && is.null(digits)) {
@@ -240,9 +239,12 @@ plot.jn_df <- function(x, scales = "fixed", nrow = NULL, ncol = NULL, font_famil
           } else {
             paste0(base_str_expr, " %*% 10^", exp)
           }
-        })
+        }, character(1L), USE.NAMES = FALSE)
         return(parse(text = formatted))
       } else {
+        if (!is.null(digits)) {
+          val_vec <- round(val_vec, digits)
+        }
         return(format(val_vec, trim = TRUE, nsmall = if (!is.null(digits)) digits else 0))
       }
     }
@@ -258,7 +260,7 @@ plot.jn_df <- function(x, scales = "fixed", nrow = NULL, ncol = NULL, font_famil
   title_text <- attr(x, "title")
   
   y_name <- attr(x, "y.name")
-  if (is.null(y_name) || is.na(y_name) || y_name == "NA" || length(y_name) == 0) {
+  if (is.null(y_name) || length(y_name) == 0 || is.na(y_name) || y_name == "NA") {
     y_name <- "y"
   }
   y_name <- trimws(y_name)
@@ -274,15 +276,21 @@ plot.jn_df <- function(x, scales = "fixed", nrow = NULL, ncol = NULL, font_famil
   
   y_label <- bquote(.(symbol_expr) ~ "(" * .(y_name) * " / " * .(focal_name) * ")")
   
-  # Choose font family (Arial first, falling back to Helvetica, then standard sans)
+  # Choose font family (Arial first, falling back to Helvetica, then standard sans;
+  # avoid Arial on pdf/postscript devices where it is absent from pdfFonts())
   if (is.null(font_family)) {
-    font_family <- "Arial"
-    if (requireNamespace("systemfonts", quietly = TRUE)) {
-      if (systemfonts::font_info("Arial")$family != "Arial") {
-        if (systemfonts::font_info("Helvetica")$family == "Helvetica") {
-          font_family <- "Helvetica"
-        } else {
-          font_family <- "sans"
+    cur_dev <- names(grDevices::dev.cur())
+    if (!is.null(cur_dev) && cur_dev %in% c("pdf", "postscript")) {
+      font_family <- if ("Helvetica" %in% names(grDevices::pdfFonts())) "Helvetica" else "sans"
+    } else {
+      font_family <- "Arial"
+      if (requireNamespace("systemfonts", quietly = TRUE)) {
+        if (systemfonts::font_info("Arial")$family != "Arial") {
+          if (systemfonts::font_info("Helvetica")$family == "Helvetica") {
+            font_family <- "Helvetica"
+          } else {
+            font_family <- "sans"
+          }
         }
       }
     }
@@ -345,6 +353,28 @@ plot.jn_df <- function(x, scales = "fixed", nrow = NULL, ncol = NULL, font_famil
     }
   }
   
+  # Helper to assign contiguous significant run IDs so disjoint regions are not bridged
+  prepare_sig_ribbons <- function(df_in) {
+    df_ord <- df_in[order(df_in$x), , drop = FALSE]
+    is_sig <- as.character(df_ord$sig) == "TRUE"
+    sig_dir <- ifelse(!is_sig, 0L, ifelse(df_ord$predicted >= 0, 1L, -1L))
+    run_id <- cumsum(c(TRUE, diff(sig_dir) != 0))
+    df_ord$sig_run_id <- run_id
+    df_ord[sig_dir != 0L, , drop = FALSE]
+  }
+
+  # Helper for panel letter tags supporting > 26 panels
+  panel_tag_label <- function(idx) {
+    if (idx <= 26L) return(letters[idx])
+    first <- letters[((idx - 1L) %/% 26L)]
+    second <- letters[((idx - 1L) %% 26L) + 1L]
+    paste0(first, second)
+  }
+
+  # Compute shared axis limits when scales fixes x and/or y across panels
+  shared_xlim <- if (is_x_numeric && scales %in% c("fixed", "free_y")) range(x_df$x, na.rm = TRUE) else NULL
+  shared_ylim <- if (scales %in% c("fixed", "free_x")) range(c(x_df$conf.low, x_df$conf.high, 0), na.rm = TRUE) else NULL
+
   if (has_multiple_panels) {
     # Generate unique panel combinations for sub-plots
     if (has_group && has_facet) {
@@ -369,17 +399,17 @@ plot.jn_df <- function(x, scales = "fixed", nrow = NULL, ncol = NULL, font_famil
     }
     
     plot_list <- list()
-    for (i in 1:n_plots) {
+    for (i in seq_len(n_plots)) {
       row_val <- combos[i, , drop = FALSE]
       # Filter subset data for this sub-plot
       if (has_group && has_facet) {
-        sub_df <- x_df[x_df$group == row_val$group & x_df$facet == row_val$facet, ]
+        sub_df <- x_df[x_df$group == row_val$group & x_df$facet == row_val$facet, , drop = FALSE]
         panel_title <- paste0(row_val$group, ", ", row_val$facet)
       } else if (has_group) {
-        sub_df <- x_df[x_df$group == row_val$group, ]
+        sub_df <- x_df[x_df$group == row_val$group, , drop = FALSE]
         panel_title <- as.character(row_val$group)
       } else {
-        sub_df <- x_df[x_df$facet == row_val$facet, ]
+        sub_df <- x_df[x_df$facet == row_val$facet, , drop = FALSE]
         panel_title <- as.character(row_val$facet)
       }
       
@@ -388,18 +418,13 @@ plot.jn_df <- function(x, scales = "fixed", nrow = NULL, ncol = NULL, font_famil
         ggplot2::geom_hline(yintercept = 0, linetype = "dashed", color = "grey50")
       
       if (is_x_numeric) {
+        sub_df_ord <- sub_df[order(sub_df$x), , drop = FALSE]
+        sig_ribbon_df <- prepare_sig_ribbons(sub_df_ord)
         sub_p <- sub_p +
-          ggplot2::geom_ribbon(ggplot2::aes(x = x, ymin = conf.low, ymax = conf.high), fill = "grey90", alpha = 0.3, show.legend = FALSE) +
+          ggplot2::geom_ribbon(data = sub_df_ord, ggplot2::aes(x = x, ymin = conf.low, ymax = conf.high), fill = "grey90", alpha = 0.3, show.legend = FALSE) +
           ggplot2::geom_ribbon(
-            data = subset(sub_df, conf.low > 0),
-            ggplot2::aes(x = x, ymin = conf.low, ymax = conf.high),
-            fill = "grey60",
-            alpha = 0.3,
-            show.legend = FALSE
-          ) +
-          ggplot2::geom_ribbon(
-            data = subset(sub_df, conf.high < 0),
-            ggplot2::aes(x = x, ymin = conf.low, ymax = conf.high),
+            data = sig_ribbon_df,
+            ggplot2::aes(x = x, ymin = conf.low, ymax = conf.high, group = sig_run_id),
             fill = "grey60",
             alpha = 0.3,
             show.legend = FALSE
@@ -409,7 +434,7 @@ plot.jn_df <- function(x, scales = "fixed", nrow = NULL, ncol = NULL, font_famil
             ggplot2::aes(xmin = x, xmax = x, ymin = y, ymax = y, fill = Significance),
             show.legend = TRUE
           ) +
-          ggplot2::geom_line(ggplot2::aes(x = x, y = predicted), color = "black", linewidth = 1) +
+          ggplot2::geom_line(data = sub_df_ord, ggplot2::aes(x = x, y = predicted), color = "black", linewidth = 1) +
           ggplot2::scale_fill_manual(
             values = c(
               "Significant" = "grey60",
@@ -433,7 +458,7 @@ plot.jn_df <- function(x, scales = "fixed", nrow = NULL, ncol = NULL, font_famil
       }
       
       # Setup sub-plot labels and theme
-      panel_letter <- letters[i]
+      panel_letter <- panel_tag_label(i)
       
       # Set y-axis title only on the first column of the grid to save horizontal space
       if ((i - 1) %% ncol == 0) {
@@ -448,6 +473,10 @@ plot.jn_df <- function(x, scales = "fixed", nrow = NULL, ncol = NULL, font_famil
       
       if (is_x_numeric) {
         sub_p <- sub_p + ggplot2::scale_x_continuous(labels = x_formatter)
+      }
+
+      if (!is.null(shared_xlim) || !is.null(shared_ylim)) {
+        sub_p <- sub_p + ggplot2::coord_cartesian(xlim = shared_xlim, ylim = shared_ylim)
       }
       
       sub_p <- sub_p +
@@ -488,18 +517,13 @@ plot.jn_df <- function(x, scales = "fixed", nrow = NULL, ncol = NULL, font_famil
       ggplot2::geom_hline(yintercept = 0, linetype = "dashed", color = "grey50")
     
     if (is_x_numeric) {
+      x_df_ord <- x_df[order(x_df$x), , drop = FALSE]
+      sig_ribbon_df <- prepare_sig_ribbons(x_df_ord)
       p <- p +
-        ggplot2::geom_ribbon(ggplot2::aes(x = x, ymin = conf.low, ymax = conf.high), fill = "grey90", alpha = 0.3, show.legend = FALSE) +
+        ggplot2::geom_ribbon(data = x_df_ord, ggplot2::aes(x = x, ymin = conf.low, ymax = conf.high), fill = "grey90", alpha = 0.3, show.legend = FALSE) +
         ggplot2::geom_ribbon(
-          data = subset(x_df, conf.low > 0),
-          ggplot2::aes(x = x, ymin = conf.low, ymax = conf.high),
-          fill = "grey60",
-          alpha = 0.3,
-          show.legend = FALSE
-        ) +
-        ggplot2::geom_ribbon(
-          data = subset(x_df, conf.high < 0),
-          ggplot2::aes(x = x, ymin = conf.low, ymax = conf.high),
+          data = sig_ribbon_df,
+          ggplot2::aes(x = x, ymin = conf.low, ymax = conf.high, group = sig_run_id),
           fill = "grey60",
           alpha = 0.3,
           show.legend = FALSE
@@ -509,7 +533,7 @@ plot.jn_df <- function(x, scales = "fixed", nrow = NULL, ncol = NULL, font_famil
           ggplot2::aes(xmin = x, xmax = x, ymin = y, ymax = y, fill = Significance),
           show.legend = TRUE
         ) +
-        ggplot2::geom_line(ggplot2::aes(x = x, y = predicted), color = "black", linewidth = 1) +
+        ggplot2::geom_line(data = x_df_ord, ggplot2::aes(x = x, y = predicted), color = "black", linewidth = 1) +
         ggplot2::scale_fill_manual(
           values = c(
             "Significant" = "grey60",

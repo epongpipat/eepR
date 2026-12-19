@@ -1,33 +1,34 @@
 classification_table_binary <- function(actual, predicted) {
-  # actual <- df_class_table$y_actual[[8]]
-  # predicted <- df_class_table$class[[8]]
-  actual <- actual %>%
-    unlist() %>%
-    as.numeric() %>%
-    as.matrix()
-  predicted <- predicted %>%
-    unlist() %>%
-    as.numeric() %>%
-    as.matrix()
-  total <- nrow(actual)
-  df <- tibble(actual, predicted) %>%
-    mutate(response_type = case_when(
+  to_binary_num <- function(v) {
+    if (is.list(v)) v <- unlist(v)
+    if (is.factor(v)) v <- as.character(v)
+    as.numeric(v)
+  }
+  actual <- to_binary_num(actual)
+  predicted <- to_binary_num(predicted)
+
+  if (length(actual) != length(predicted)) {
+    stop(sprintf("actual (length %d) and predicted (length %d) must have the same length", length(actual), length(predicted)))
+  }
+
+  total <- length(actual)
+  df <- tibble::tibble(actual = actual, predicted = predicted) |>
+    dplyr::mutate(response_type = dplyr::case_when(
       actual == 1 & predicted == 1 ~ "true_positive",
       actual == 1 & predicted == 0 ~ "false_negative",
       actual == 0 & predicted == 1 ~ "false_positive",
       actual == 0 & predicted == 0 ~ "true_negative"
-    )) %>%
-    group_by(response_type) %>%
-    summarize(count = n()) %>%
-    ungroup()
+    )) |>
+    dplyr::group_by(response_type) |>
+    dplyr::summarize(count = dplyr::n(), .groups = "drop")
 
-  n_true <- df[str_detect(df$response_type, "true"),]$count %>% sum()
-  n_false <- df[str_detect(df$response_type, "false"),]$count %>% sum()
+  n_true <- sum(df$count[stringr::str_detect(df$response_type, "true") %in% TRUE], na.rm = TRUE)
+  n_false <- sum(df$count[stringr::str_detect(df$response_type, "false") %in% TRUE], na.rm = TRUE)
 
-  df <- df %>%
-    add_row(., response_type = "true", count = n_true) %>%
-    add_row(., response_type = "false", count = n_false) %>%
-    mutate(rate = count/total)
+  df <- df |>
+    tibble::add_row(response_type = "true", count = n_true) |>
+    tibble::add_row(response_type = "false", count = n_false) |>
+    dplyr::mutate(rate = count / total)
 
   return(df)
 }

@@ -15,7 +15,6 @@
 #'    - removes trailing white space and trailing underscores
 #'
 #' @param data data.frame that contains the column names to be converted
-#' @importFrom xfun pkg_attach
 #' @import dplyr stringr
 #' @return data.frame with tidy column names
 #' @export
@@ -30,7 +29,9 @@
 tidy_colnames <- function(data) {
   lifecycle::deprecate_warn("0.5.0", "tidy_colnames()", "janitor::clean_names()")
   colnames(data) <- colnames(data) %>%
+    trimws() %>%
     tolower() %>%
+    str_remove_all(., "[$]") %>%
     str_replace_all(., "[.]", "_") %>%
     str_replace_all(., "[ ]", "_") %>%
     str_replace_all(., "\\(", "_") %>%
@@ -43,12 +44,8 @@ tidy_colnames <- function(data) {
     str_replace_all(., ",", "_") %>%
     str_replace_all(., "\\?", "_") %>%
     str_replace_all(., "e_mail", "email") %>%
-    trimws() %>%
-    str_replace_all(., "__", "_") %>%
-    str_remove_all(., "_$") %>%
-    str_remove_all(., "[$]")
-
-  #colnames(data) <- sub("_$", "", colnames(data))
+    str_replace_all(., "_+", "_") %>%
+    str_remove_all(., "^_+|_+$")
 
   return(data)
 }

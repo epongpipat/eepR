@@ -4,14 +4,14 @@
 \alias{model_continuous_elastic_net}
 \title{model_continuous_elastic_net}
 \usage{
-model_continuous_elastic_net(data, y, alpha_list = seq(1e-04, 0.9999, 1e-04))
+model_continuous_elastic_net(data, y, alpha_list = seq(0.1, 0.9, 0.1))
 }
 \arguments{
 \item{data}{data to be analyzed}
 
 \item{y}{name/string of outcome to be predicted that is within the data}
 
-\item{alpha_list}{vector of alpha to cross-validate (default: seq(0.0001, 0.9999, 0.0001))}
+\item{alpha_list}{vector of alpha to cross-validate (default: seq(0.1, 0.9, 0.1))}
 }
 \value{
 elastic net results

@@ -4,12 +4,14 @@
 \alias{model_categorical_all}
 \title{model_categorical_all}
 \usage{
-model_categorical_all(x, y)
+model_categorical_all(x, y, alpha_list = seq(0.1, 0.9, 0.1))
 }
 \arguments{
 \item{x}{features used in prediction}
 
 \item{y}{outcome to predict}
+
+\item{alpha_list}{vector of alpha values passed to \code{model_categorical_elastic_net()}}
 }
 \value{
 A tibble with model names and fitted categorical models.
@@ -21,7 +23,7 @@ model_categorical_all
 \dontrun{
 x <- iris[, c("Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width")]
 y <- iris$Species
-model_categorical_all(x, y)
+model_categorical_all(x, y, alpha_list = c(0.25, 0.5, 0.75))
 }
 }
 \seealso{

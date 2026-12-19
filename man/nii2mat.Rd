@@ -12,7 +12,7 @@ nii2mat(in_path, in_mask = NULL, out_path = NULL, overwrite = FALSE)
 
 \item{in_mask}{Input path to 3D binary mask NIfTI file. Optional. If NULL, all voxels are included.}
 
-\item{out_path}{Optional input path to save the 2D matrix output (.rds format recommended).}
+\item{out_path}{Optional output path to save the 2D matrix output (.rds format recommended).}
 
 \item{overwrite}{Logical. If TRUE, overwrites an existing file at out_path. Default is FALSE.}
 }

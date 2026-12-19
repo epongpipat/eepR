@@ -19,7 +19,7 @@ Checks if a numeric vector or matrix (column-wise) has a sum of squares equal to
 }
 \examples{
 x <- c(1, 2, 2, 3, 3, 3)
-is_ss1(scale(x) / sqrt(length(x)))
+is_ss1(scale(x) / sqrt(length(x) - 1))
 }
 \seealso{
 Other check scale functions:

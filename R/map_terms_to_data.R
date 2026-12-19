@@ -24,12 +24,12 @@ map_terms_to_data <- function(model, terms) {
     predictor_terms <- raw_vars
   }
   
-  mapped <- sapply(terms, function(name) {
+  mapped <- vapply(terms, function(name) {
     if (name %in% raw_vars) {
       return(name)
     }
     
-    # Check if the name is a specific contrast column/term in the model
+    # Check if the name is a specific contrast column/term in the model (skip interaction terms)
     param_names <- tryCatch({
       if (inherits(model, c("merMod", "lmerModLmerTest"))) {
         names(lme4::fixef(model))
@@ -38,10 +38,8 @@ map_terms_to_data <- function(model, terms) {
       }
     }, error = function(e) NULL)
     
-    if (!is.null(param_names) && name %in% param_names) {
-      raw_candidates <- raw_vars[sapply(raw_vars, function(v) {
-        grepl(paste0("^", gsub(".", "\\.", v, fixed = TRUE)), name)
-      })]
+    if (!is.null(param_names) && name %in% param_names && !grepl(":", name, fixed = TRUE)) {
+      raw_candidates <- raw_vars[vapply(raw_vars, function(v) startsWith(name, v), logical(1L))]
       if (length(raw_candidates) > 0) {
         return(raw_candidates[which.max(nchar(raw_candidates))])
       }
@@ -54,7 +52,7 @@ map_terms_to_data <- function(model, terms) {
       
       raw_candidates <- intersect(parsed_vars, raw_vars)
       if (length(raw_candidates) == 0) {
-        raw_candidates <- raw_vars[sapply(raw_vars, function(v) grepl(v, name, fixed = TRUE))]
+        raw_candidates <- raw_vars[vapply(raw_vars, function(v) grepl(v, name, fixed = TRUE), logical(1L))]
       }
       
       if (length(raw_candidates) > 0) {
@@ -63,7 +61,7 @@ map_terms_to_data <- function(model, terms) {
     }
     
     stop(sprintf("Error: Variable(s) [%s] not found in model frame.", name))
-  })
+  }, character(1L), USE.NAMES = FALSE)
   
-  return(unname(mapped))
+  return(mapped)
 }

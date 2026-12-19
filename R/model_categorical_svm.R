@@ -4,6 +4,7 @@
 #' @param y categorical outcome to predict
 #' @param x features/predictors used in prediction of outcome
 #' @param kernel SVM kernel passed to \code{e1071::svm()}
+#' @param ... additional arguments passed to \code{e1071::svm()}
 #'
 #' @return Fitted SVM model from \code{e1071::svm()}.
 #' @export

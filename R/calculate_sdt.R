@@ -28,26 +28,22 @@ calculate_sdt <- function(n_tp, n_tn, n_fp, n_fn) {
 
   # adjust rates
   adjust_rates <- function(x, n) {
-    if (x == 1) {
-      x_adj <- 1 - 0.5 * 1 / n
-    } else if (x == 0) {
-      x_adj <- 0.5 * 1 / n
-    }else {
-      x_adj <- x
-    }
+    ifelse(is.na(x) | n == 0, NA_real_,
+           ifelse(x == 1, 1 - 0.5 / n,
+                  ifelse(x == 0, 0.5 / n, x)))
   }
   tpr_adj <- adjust_rates(tpr, (n_tp + n_fn))
   fpr_adj <- adjust_rates(fpr, (n_fp + n_tn))
 
   # p > z
-  tpr_z <- qnorm(tpr_adj)
-  fpr_z <- qnorm(fpr_adj)
+  tpr_z <- stats::qnorm(tpr_adj)
+  fpr_z <- stats::qnorm(fpr_adj)
 
   # d'
   d_prime <- tpr_z - fpr_z
 
   # c
-  c <- (tpr_z + fpr_z) / 2
+  c <- -(tpr_z + fpr_z) / 2
 
   # create table
   df <- tibble(n, n_t, n_f, accuracy = acc, tpr, tnr, fpr, fnr, tpr_adj, fpr_adj, tpr_z, fpr_z, d_prime, c)

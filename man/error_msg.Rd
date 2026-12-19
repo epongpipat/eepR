@@ -10,7 +10,7 @@ error_msg(msg)
 \item{msg}{error message to print}
 }
 \value{
-Invisibly returns \code{NULL}; prints a formatted error message.
+Does not return; signals an error with a formatted message.
 }
 \description{
 error_msg

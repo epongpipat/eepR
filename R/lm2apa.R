@@ -13,33 +13,30 @@
 #' @examples lm2apa(lm(mpg ~ wt, data = mtcars), format = 'plain')
 #' @importFrom broom tidy
 #' @importFrom broom glance
-#' @importFrom scales scientific
 #' @importFrom glue glue
 #' @importFrom effectsize t_to_eta2_adj
-#' @importFrom dplyr select
+#' @importFrom dplyr filter
 lm2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html') {
 
   model_tidy <- tidy(m)
 
   # checks
-  if (level <= 0 | level >= 1) {
+  if (!is.numeric(level) || length(level) != 1L || is.na(level) || level <= 0 || level >= 1) {
     stop(glue("invalid level ({level}). must be within > 0 and < 1"))
   }
 
   format_valid <- c('plain', 'html')
-  if (!format %in% format_valid) {
-    stop(glue("not a valid format ({format}). must be either: {paste0(format_valid, collapse = ', ')}"))
+  if (!is.character(format) || length(format) != 1L || !(format %in% format_valid)) {
+    stop(glue("not a valid format ({paste(format, collapse = ', ')}). must be either: {paste0(format_valid, collapse = ', ')}"))
   }
 
-
-  model_ci <- confint(m, level = level)
+  model_ci <- stats::confint(m, level = level)
   colnames(model_ci) <- c('ci_ll', 'ci_ul')
   model_tidy <- cbind(model_tidy, model_ci)
   stat_str <- NULL
 
-  if (terms != 'all') {
-    model_tidy <- model_tidy |>
-      filter(term %in% terms)
+  if (!(length(terms) == 1L && identical(terms, 'all'))) {
+    model_tidy <- dplyr::filter(model_tidy, term %in% terms)
   }
 
   if (nrow(model_tidy) == 0) {
@@ -95,8 +92,7 @@ lm2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html') 
 
     tmp$stat_str <- glue("{tmp$b_str}, {tmp$t_str}, {tmp$p_str}, {tmp$ci_str}, {tmp$r_sq_adj_str}")
     names(tmp$stat_str) <- model_tidy[[i, 'term']]
-    # df_stat_str$stat_str[i] <- tmp$stat_str
-    stat_str <- c(stat_str, tmp$stat)
+    stat_str <- c(stat_str, tmp$stat_str)
 
   }
 

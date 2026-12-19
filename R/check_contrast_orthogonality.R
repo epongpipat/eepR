@@ -16,8 +16,9 @@
 #' check_contrast_orthogonality(contrast_example)
 check_contrast_orthogonality <- function(x) {
   x <- as.matrix(x)
+  tol <- sqrt(.Machine$double.eps)
   ortho <- NULL
-  if (sum(colSums(x)) == 0) {
+  if (all(abs(colSums(x)) < tol)) {
     cat('rule 1. sum of each contrast equals 0', '\u2713', '\n')
     ortho <- c(ortho, 1)
   } else {
@@ -29,8 +30,8 @@ check_contrast_orthogonality <- function(x) {
 
   sp <- t(x) %*% x
   sp[upper.tri(sp)] <- NA
-  sp[diag(sp)] <- NA
-  if (sum(sp[lower.tri(sp)]) == 0) {
+  diag(sp) <- NA
+  if (all(abs(sp[lower.tri(sp)]) < tol)) {
     cat('rule 2. sum of products of contrast pairs equals 0', '\u2713', '\n')
     ortho <- c(ortho, 1)
   } else {

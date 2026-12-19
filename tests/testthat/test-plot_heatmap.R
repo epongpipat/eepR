@@ -66,8 +66,22 @@ test_that("plot_heatmap options to turn off guides work", {
   
   # Find the group fill scales (their aesthetics starts with "fill_ggnewscale")
   group_scales <- fig_no_group_legend$scales$scales[sapply(fig_no_group_legend$scales$scales, function(s) any(grepl("fill_ggnewscale", s$aesthetics)))]
-  expect_true(length(group_scales) > 0)
-  for (gs in group_scales) {
-    expect_equal(gs$guide, "none")
-  }
+  expect_equal(length(group_scales), 1L)
+  expect_equal(group_scales[[1]]$guide, "none")
+
+  # 3. Verify diagonal_to_na, na_val, and diamond mode do not crash and emit 1 group scale
+  sim_matrix[1, 2] <- 0
+  sim_matrix[2, 1] <- -999
+  fig_diag <- plot_heatmap(
+    affine_matrix = sim_matrix,
+    lut = sim_lut,
+    group_by = "network",
+    border_width = 1,
+    diagonal_to_na = TRUE,
+    na_val = c(0, -999),
+    diamond = TRUE
+  )
+  expect_s3_class(fig_diag, "ggplot")
+  diag_group_scales <- fig_diag$scales$scales[sapply(fig_diag$scales$scales, function(s) any(grepl("fill_ggnewscale", s$aesthetics)))]
+  expect_equal(length(diag_group_scales), 1L)
 })

@@ -37,7 +37,7 @@ is_centered <- function(x, eps = 1e-8) {
 is_z_scored <- function(x, eps = 1e-8) {
   X <- as.matrix(x)
   Y <- apply(X, 2, function(x) {
-    abs(mean(x)) < eps && abs(sd(x) - 1) < eps
+    abs(mean(x)) < eps && abs(stats::sd(x) - 1) < eps
   })
   return(Y)
 }
@@ -56,7 +56,7 @@ is_z_scored <- function(x, eps = 1e-8) {
 #'
 #' @examples
 #' x <- c(1, 2, 2, 3, 3, 3)
-#' is_ss1(scale(x) / sqrt(length(x)))
+#' is_ss1(scale(x) / sqrt(length(x) - 1))
 is_ss1 <- function(x, eps = 1e-8) {
   X <- as.matrix(x)
   Y <- apply(X, 2, function(x) {
@@ -83,14 +83,14 @@ is_ss1 <- function(x, eps = 1e-8) {
 is_scaled <- function(x, type = 'z', eps = 1e-8) {
   # checks
   valid_opts <- c("centered", "mean_centered", "z_scored", "z", "ss1")
-  if (!type %in% valid_opts) {
+  if (!is.character(type) || length(type) != 1L || !(type %in% valid_opts)) {
     stop(paste("invalid type. type must be one of:", paste(valid_opts, collapse = ", ")))
   }
 
   # main
-  if (type == "centered" | type == "mean_centered") {
+  if (type == "centered" || type == "mean_centered") {
     return(is_centered(x = x, eps = eps))
-  } else if (type == "z_scored" | type == "z") {
+  } else if (type == "z_scored" || type == "z") {
     return(is_z_scored(x = x, eps = eps))
   } else if (type == "ss1") {
     return(is_ss1(x = x, eps = eps))

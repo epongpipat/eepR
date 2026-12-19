@@ -26,6 +26,7 @@ extract_brain_slice(brain, dir = "k", slice = 2)
 \seealso{
 Other neuroimaging helpers:
 \code{\link[=compare_brains]{compare_brains()}},
+\code{\link[=convert_lut_fs2bids]{convert_lut_fs2bids()}},
 \code{\link[=convet_lut_fs2bids]{convet_lut_fs2bids()}},
 \code{\link[=get_3dstats]{get_3dstats()}},
 \code{\link[=plot_brain]{plot_brain()}},

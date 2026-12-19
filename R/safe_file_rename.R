@@ -7,7 +7,6 @@
 #' @param print flag to print only - dry run (default: FALSE)
 #' @concept r_helper
 #' @export
-#' @importFrom eepR safe_to_write
 #' @importFrom glue glue
 #'
 safe_file_rename <- function(df, in_var = 'in_path', out_var = 'out_path', overwrite = FALSE, print = FALSE) {
@@ -16,28 +15,38 @@ safe_file_rename <- function(df, in_var = 'in_path', out_var = 'out_path', overw
     stop('df must have at least two columns with the variables specified in_var and out_var')
   }
 
-  if (sum(colnames(df) %in% in_var) == 0) {
-    stop(glue('missing column in df (in_var: {in_var})'))
+  if (!is.character(in_var) || length(in_var) != 1L || !(in_var %in% colnames(df))) {
+    stop(glue('missing column in df (in_var: {paste(in_var, collapse = ", ")})'))
   }
 
-  if (sum(colnames(df) %in% out_var) == 0) {
-    stop(glue('missing column in df (out_var: {out_var})'))
+  if (!is.character(out_var) || length(out_var) != 1L || !(out_var %in% colnames(df))) {
+    stop(glue('missing column in df (out_var: {paste(out_var, collapse = ", ")})'))
   }
 
-  for (i in 1:nrow(df)) {
-    cat(i, '\n', df[i, in_var], '\n', df[i, out_var], '\n')
+  for (i in seq_len(nrow(df))) {
+    in_f <- as.character(df[[in_var]][i])
+    out_f <- as.character(df[[out_var]][i])
+    cat(i, '\n', in_f, '\n', out_f, '\n')
 
-    if (!file.exists(df[i, in_var])) {
-      warning(glue('file does not exist ({in_var}[{i}]: {df[i, in_var]})'))
+    if (is.na(in_f) || !file.exists(in_f)) {
+      warning(glue('file does not exist ({in_var}[{i}]: {in_f})'))
       next()
     }
 
-    if (print) {
+    if (is.na(out_f)) {
+      warning(glue('output path is NA ({out_var}[{i}])'))
       next()
     }
 
-    if (safe_to_write(df[i, out_var], overwrite)) {
-      file.rename(df[i, in_var], df[i, out_var])
+    if (isTRUE(print)) {
+      next()
+    }
+
+    if (safe_to_write(out_f, overwrite)) {
+      ok <- file.rename(in_f, out_f)
+      if (!isTRUE(ok)) {
+        warning(glue('failed to rename file ({in_f} -> {out_f})'))
+      }
     }
 
   }

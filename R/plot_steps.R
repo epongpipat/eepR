@@ -38,45 +38,52 @@ plot_steps <- function(data, out_path = NULL, subjid = 'sub', title = NULL, subt
     if (!file.exists(data)) {
       stop(sprintf("file does not exist (%s)", data))
     }
-    df <- read.csv(data)
+    df <- utils::read.csv(data, check.names = FALSE)
   } else if (is.data.frame(data)) {
-    df <- data
+    df <- as.data.frame(data, check.names = FALSE)
   } else {
     stop("data must be a file path (character) or a data.frame")
   }
   colnames(df) <- str_replace_all(colnames(df), '\\.\\.', '. ')
-  colnames(df) <- str_remove(colnames(df), 'X')
+  colnames(df) <- str_remove(colnames(df), '^X(?=[0-9])')
 
   if (length(subjid) >= 2) {
     # combine as key1-value1_key2-value2_...keyN-valueN
-    df[, 'subjid'] <- apply(df[, subjid], 1, function(x) paste(paste0(subjid, '-', x), collapse='_'))
+    df[['subjid']] <- apply(df[, subjid, drop = FALSE], 1, function(x) paste(paste0(subjid, '-', x), collapse = '_'))
   } else {
-    df[, 'subjid'] <- as.character(df[, subjid])
+    df[['subjid']] <- as.character(df[[subjid]])
   }
 
   # remove non-step columns
   step_vars <- str_subset(colnames(df), '\\.\\s')
-  df <- df[, c('subjid', step_vars)]
+  if (length(step_vars) == 0L) {
+    stop("no step columns found (expected column names containing '. ', e.g. '1. Step 1')")
+  }
+  df <- df[, c('subjid', step_vars), drop = FALSE]
 
   df_summary <- df |>
     pivot_longer(cols = -subjid,
                  names_to = 'step',
                  values_to = 'complete') |>
     group_by(step) |>
-    summarize(pct_complete = mean(complete),
-              n_complete = sum(complete)) |>
+    summarize(pct_complete = mean(complete, na.rm = TRUE),
+              n_complete = sum(complete, na.rm = TRUE),
+              has_na = any(is.na(complete))) |>
     separate(col = step, into = c('step_number', 'step_name'), sep = '\\. ', remove = FALSE) |>
     mutate(step_number = as.numeric(step_number))
+  df_summary <- df_summary[order(df_summary$step_number), , drop = FALSE]
+  step_levels <- df_summary$step
+  df_summary$step <- factor(df_summary$step, levels = step_levels)
 
   cat("\n")
   cat("step:", "\n")
-  for (i in 1:nrow(df_summary)) {
-    if (df_summary$pct_complete[i] == 1) {
-      symbol <- green("✓")
+  for (i in seq_len(nrow(df_summary))) {
+    if (!df_summary$has_na[i] && isTRUE(df_summary$pct_complete[i] == 1)) {
+      symbol <- green("\u2713")
     } else {
-      symbol <- red("✗")
+      symbol <- red("\u2717")
     }
-    cat(symbol, df_summary$step[i], '\n')
+    cat(symbol, as.character(df_summary$step[i]), '\n')
   }
 
   df_long <- df |>
@@ -85,19 +92,20 @@ plot_steps <- function(data, out_path = NULL, subjid = 'sub', title = NULL, subt
                  values_to = 'complete') |>
     mutate(complete = as.factor(complete)) |>
     separate(col = step, into = c('step_number', 'step_name'), sep = '\\. ', remove = FALSE) |>
-    mutate(step_number = as.integer(step_number)) |>
-    mutate(step2 = str_pad(step_number, 2, 'left', 0))
+    mutate(step_number = as.integer(step_number),
+           step = factor(step, levels = step_levels))
 
-  i <- which(rowMeans(df[, 2:ncol(df)]) < 1)
+  step_mat <- df[, 2:ncol(df), drop = FALSE]
+  i <- which(rowMeans(step_mat, na.rm = TRUE) < 1 | rowSums(is.na(step_mat)) > 0)
   if (length(i) > 0) {
     cat("\n")
     cat("steps incomplete:", "\n")
-    print(df[i, ])
+    print(df[i, , drop = FALSE])
     cat('\n')
     cat("no. subjects incomplete:\t", length(i), '\n')
   } else {
     cat("\n")
-    cat(green("✓"), 'all steps complete', '\n')
+    cat(green("\u2713"), 'all steps complete', '\n')
   }
 
   fig_a <- ggplot(df_summary, aes(step, pct_complete, fill = step_number)) +
@@ -112,20 +120,19 @@ plot_steps <- function(data, out_path = NULL, subjid = 'sub', title = NULL, subt
     labs(subtitle = glue("N: {nrow(df)}"),
          y = '% Complete',
          x = NULL) +
-    scale_y_continuous(breaks = seq(0, 1, .2), sec.axis = sec_axis(~ . * nrow(df), breaks = seq(0, 100, 20), name = '# Subjects')) +
+    scale_y_continuous(breaks = seq(0, 1, .2), labels = scales::percent, sec.axis = sec_axis(~ . * nrow(df), name = '# Subjects')) +
     scale_x_discrete(position = 'top')
 
-  fig_b <- ggplot(df_long, aes(step_number, subjid, fill = step_number, alpha = complete)) +
-    geom_hline(yintercept = df[i, 'subjid'], color = 'red') +
+  fig_b <- ggplot(df_long, aes(step, subjid, fill = step_number, alpha = complete)) +
+    geom_hline(yintercept = df[['subjid']][i], color = 'red') +
     geom_tile(color = 'white') +
     theme_minimal() +
     scale_fill_gradient(low = '#60efff', high = 'blue') +
-    scale_alpha_manual(values = c('0' = 0, '1' = 1)) +
+    scale_alpha_manual(values = c('0' = 0, '1' = 1), na.value = 0) +
     coord_fixed() +
-    scale_x_continuous(breaks = seq(from = 0, to = ncol(df) - 1, by = 2), expand = c(0, 0)) +
+    scale_x_discrete(labels = df_summary$step_number) +
     scale_y_discrete(limits = rev) +
-    labs(#y = 'Subject',
-         y = NULL,
+    labs(y = NULL,
          x = NULL,
          fill = 'Step') +
     guides(fill = 'none', alpha = 'none')

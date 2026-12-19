@@ -31,7 +31,7 @@ plot_scree <- function(sv = NULL, eigs = NULL, p_perm = NULL, a_thr = 0.05) {
 
   tmp$c <- 1:length(tmp$eig)
 
-  if (is.null(p_perm)) {
+  if (!is.null(p_perm)) {
     tmp$p_perm <- p_perm
   }
 
@@ -40,20 +40,18 @@ plot_scree <- function(sv = NULL, eigs = NULL, p_perm = NULL, a_thr = 0.05) {
   tmp$data$r_sq <- tmp$data$eig / sum(tmp$data$eig)
   tmp$data$r_sq_cmltv <- cumsum(tmp$data$r_sq)
 
-  # print(tmp$data)
-
   tmp$p1 <- ggplot(tmp$data, aes(c, eig)) +
     geom_line(color = 'lightgray') +
     theme_minimal() +
-    scale_x_continuous(breaks = 1:nrow(tmp$data)) +
-    scale_y_continuous(sec.axis = sec_axis(transform = ~ . / sum(tmp$data$eig), name = '% Variance Explained')) +
+    scale_x_continuous(breaks = seq_len(nrow(tmp$data))) +
+    scale_y_continuous(sec.axis = sec_axis(transform = ~ . / sum(tmp$data$eig) * 100, name = '% Variance Explained')) +
     labs(x = 'Component',
          y = 'Eigenvalue')
 
   if (!is.null(p_perm)) {
     tmp$p1 <- tmp$p1 +
       geom_point(aes(color = p_perm < a_thr)) +
-      labs(color = TeX(paste0('$p_{permuted}$ < ', a_thr))) +
+      labs(color = bquote(italic(p)[permuted] < .(a_thr))) +
       scale_color_manual(values = c('FALSE' = 'lightgray', 'TRUE' = 'black')) +
       move_legend_to_btm()
   } else {
@@ -61,14 +59,14 @@ plot_scree <- function(sv = NULL, eigs = NULL, p_perm = NULL, a_thr = 0.05) {
       geom_point()
   }
 
-  tmp$p2 <- ggplot(tmp$data, aes(c, r_sq_cmltv)) +
+  tmp$p2 <- ggplot(tmp$data, aes(c, r_sq_cmltv * 100)) +
     geom_line() +
     geom_point() +
     theme_minimal() +
     labs(x = 'Component',
          y = '% Variance Explained (Cumulative)') +
-    scale_x_continuous(breaks = 1:nrow(tmp$data)) +
-    scale_y_continuous(breaks = seq(0, 1, .1), limits = c(0, 1.01))
+    scale_x_continuous(breaks = seq_len(nrow(tmp$data))) +
+    scale_y_continuous(breaks = seq(0, 100, 10), limits = c(0, 101))
 
   tmp$p <- tmp$p1 | tmp$p2
   return(tmp$p)

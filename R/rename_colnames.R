@@ -13,6 +13,9 @@
 #'   c("participant_id", "score")
 #' )
 rename_colnames <- function(data, new_colnames) {
+  if (length(new_colnames) != ncol(data)) {
+    stop(sprintf("length(new_colnames) (%d) must equal ncol(data) (%d)", length(new_colnames), ncol(data)))
+  }
   colnames(data) <- new_colnames
   return(data)
 }

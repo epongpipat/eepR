@@ -20,38 +20,42 @@ extract_brain_slice <- function(data, dir, slice) {
     stop("data is null")
   }
 
-  if (length(dim(data)) != 3) {
-    stop(sprintf("invalid dim (%s). must be 3 dimensions", dim(data)))
+  dims <- dim(data)
+  if (length(dims) != 3L) {
+    dim_str <- if (is.null(dims)) "NULL" else paste(dims, collapse = "x")
+    stop(sprintf("invalid dim (%s). must be 3 dimensions", dim_str))
   }
 
   dirs <- c('i', 'j', 'k')
-  if (!dir %in% dirs) {
-    stop(sprintf('invalid dir (%s). dir must be either: i, j, or k', dir))
+  if (!is.character(dir) || length(dir) != 1L || !(dir %in% dirs)) {
+    stop(sprintf('invalid dir (%s). dir must be either: i, j, or k', paste(dir, collapse = ", ")))
   }
 
-  slice_max <- dim(data)[which(dirs == dir)]
-  if (!slice %in% 1:slice_max) {
+  slice_max <- dims[which(dirs == dir)]
+  if (!is.numeric(slice) || length(slice) != 1L || is.na(slice) || !(slice %in% seq_len(slice_max))) {
     stop(sprintf("invalid slice. must be an integer from 1 to %s", slice_max))
   }
 
-  # main
+  # main (preserve remaining 2 dimensions even when singleton or named)
   if (dir == 'i') {
-    df <- data[slice,,] |>
-      as.data.frame()
+    mat <- matrix(as.numeric(data[slice, , , drop = TRUE]), nrow = dims[2], ncol = dims[3])
   } else if (dir == 'j') {
-    df <- data[,slice,] |>
-      as.data.frame()
+    mat <- matrix(as.numeric(data[, slice, , drop = TRUE]), nrow = dims[1], ncol = dims[3])
   } else if (dir == 'k') {
-    df <- data[,,slice] |>
-      as.data.frame()
+    mat <- matrix(as.numeric(data[, , slice, drop = TRUE]), nrow = dims[1], ncol = dims[2])
   }
-  df <- df |>
-    mutate(x = row_number()) |>
-    pivot_longer(cols = -x, names_to = 'y') |>
-    mutate(y = as.integer(str_remove(y, 'V')))
-  attr(df, 'extra_info') <- list(dir = dir,
-                                 slice = slice,
-                                 min = min(as.numeric(data)),
-                                 max = max(as.numeric(data)))
+
+  df <- tibble::tibble(
+    x = rep(seq_len(nrow(mat)), times = ncol(mat)),
+    y = rep(seq_len(ncol(mat)), each = nrow(mat)),
+    value = as.vector(mat)
+  )
+  vals_num <- as.numeric(data)
+  attr(df, 'extra_info') <- list(
+    dir = dir,
+    slice = slice,
+    min = if (all(is.na(vals_num))) NA_real_ else min(vals_num, na.rm = TRUE),
+    max = if (all(is.na(vals_num))) NA_real_ else max(vals_num, na.rm = TRUE)
+  )
   return(df)
 }

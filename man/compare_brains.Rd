@@ -13,6 +13,7 @@ compare_brains(
   out_path = NULL,
   out_width = 14,
   out_height = 7,
+  diff_fill_limits = c(-1, 1),
   ...
 )
 }
@@ -29,9 +30,11 @@ compare_brains(
 
 \item{out_path}{path to save image}
 
-\item{out_width}{width of saved image in inches (default: 11)}
+\item{out_width}{width of saved image in inches (default: 14)}
 
-\item{out_height}{height of saved image in inches (default: 8.5)}
+\item{out_height}{height of saved image in inches (default: 7)}
+
+\item{diff_fill_limits}{fill limits for the difference brain plot (default: c(-1, 1))}
 
 \item{...}{additional parameters for \code{plot_brain()}}
 }
@@ -43,6 +46,7 @@ compare_brains
 }
 \seealso{
 Other neuroimaging helpers:
+\code{\link[=convert_lut_fs2bids]{convert_lut_fs2bids()}},
 \code{\link[=convet_lut_fs2bids]{convet_lut_fs2bids()}},
 \code{\link[=extract_brain_slice]{extract_brain_slice()}},
 \code{\link[=get_3dstats]{get_3dstats()}},

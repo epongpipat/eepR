@@ -20,11 +20,13 @@ gen_contrast_blank <- function(model, contrasts = 1) {
   } else if (inherits(model, c("merMod", "lmerModLmerTest"))) {
     # Works for both lme4 and lmerTest objects
     param_names <- names(lme4::fixef(model))
-  } else if (!is.null(stats::coef(model))) {
-    # Standard models (lm, glm, nls, etc.)
-    param_names <- names(stats::coef(model))
   } else {
-    stop("Error: 'model' must be a fitted model object (lm, glm, lmer, lmerTest, etc.) or a character vector of parameter names.")
+    coefs <- tryCatch(stats::coef(model), error = function(e) NULL)
+    if (!is.null(coefs)) {
+      param_names <- if (is.matrix(coefs)) rownames(coefs) else names(coefs)
+    } else {
+      stop("Error: 'model' must be a fitted model object (lm, glm, lmer, lmerTest, etc.) or a character vector of parameter names.")
+    }
   }
 
   # 2. Parse contrasts argument
@@ -33,10 +35,10 @@ gen_contrast_blank <- function(model, contrasts = 1) {
   if (is.null(contrasts) || isFALSE(contrasts)) {
     n_rows <- 1
   } else if (is.numeric(contrasts) && length(contrasts) == 1) {
-    if (contrasts < 1 || contrasts %% 1 != 0) {
+    if (is.na(contrasts) || !is.finite(contrasts) || contrasts < 1 || contrasts %% 1 != 0) {
       stop("Error: If 'contrasts' is numeric, it must be a positive integer.")
     }
-    n_rows <- contrasts
+    n_rows <- as.integer(contrasts)
     # Row names automatically left as NULL for numeric counts
   } else if (is.character(contrasts)) {
     n_rows <- length(contrasts)

@@ -12,7 +12,50 @@ License: MIT + CC BY-NC-SA 4.0
 URL: https://ekarinpongpipat.com/eepR, https://github.com/epongpipat/eepR
 Encoding: UTF-8
 LazyData: true
+Depends:
+    R (>= 4.1.0)
 Config/roxygen2/version: 8.1.1
+Imports:
+    broom,
+    broomExtra,
+    crayon,
+    doParallel,
+    dplyr,
+    e1071,
+    effectsize,
+    foreach,
+    furrr,
+    future,
+    ggnewscale,
+    ggplot2,
+    ggtext,
+    glmnet,
+    glue,
+    grDevices,
+    gt,
+    jsonlite,
+    kableExtra,
+    lifecycle,
+    lme4,
+    lubridate,
+    multcomp,
+    nnet,
+    parallel,
+    patchwork,
+    readr,
+    rlang,
+    RNifti,
+    rvest,
+    scales,
+    stats,
+    stringr,
+    tibble,
+    tidyr,
+    utils
 Suggests: 
+    car,
+    carData,
+    lmerTest,
+    systemfonts,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3

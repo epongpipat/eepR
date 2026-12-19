@@ -9,18 +9,19 @@
 #' @return ggplot2 figure with correlation statistics
 #' @export
 #' @import ggplot2
+#' @importFrom ggtext element_markdown
+#' @importFrom rlang .data
 #' @examples
 #' plot_cor('yrs.service', 'yrs.since.phd', carData::Salaries)
 plot_cor <- function(x, y, data) {
-  data[, 'x'] <- data[, x]
-  data[, 'y'] <- data[, y]
-  p <- ggplot(data, aes(x, y)) +
+  p <- ggplot(data, aes(x = .data[[x]], y = .data[[y]])) +
     geom_point(alpha = 0.05) +
     geom_smooth(method = 'lm', color = 'black') +
     theme_minimal() +
     labs(title = 'Correlation',
-         x = 'A',
-         y = 'B',
-         subtitle = cor2apa(cor.test(data$x, data$y)))
+         x = x,
+         y = y,
+         subtitle = cor2apa(stats::cor.test(data[[x]], data[[y]]))) +
+    theme(plot.subtitle = ggtext::element_markdown())
   return(p)
 }

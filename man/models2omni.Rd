@@ -15,7 +15,7 @@ models2omni(models, attribute = "extra_info")
 data.frame of extra_info of model attributes and glance
 }
 \description{
-model(s) into a single omnibus table. Uses \code{broom::glance()} and adds extra columns of extra model attributes
+model(s) into a single omnibus table. Uses \code{broomExtra::glance()} and adds extra columns of extra model attributes
 }
 \examples{
 m1 <- lm(salary ~ yrs.since.phd, carData::Salaries)

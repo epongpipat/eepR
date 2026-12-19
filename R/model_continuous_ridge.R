@@ -13,10 +13,11 @@
 #' data <- data.frame(y = mtcars$mpg, wt = mtcars$wt, hp = mtcars$hp)
 #' model_continuous_ridge(data, "y")
 model_continuous_ridge <- function(data, y) {
-  x <- data %>% dplyr::select(-y) %>% as.matrix()
-  y <- data %>% dplyr::select(y) %>% as.matrix()
-  cv_ridge <- cv.glmnet(x, y, alpha = 0)
-  model <- glmnet(x, y, alpha = 0, lambda = cv_ridge$lambda.min)
+  x <- data |> dplyr::select(-dplyr::all_of(y)) |> as.matrix()
+  y_vec <- data |> dplyr::select(dplyr::all_of(y)) |> as.matrix()
+  cv_ridge <- cv.glmnet(x, y_vec, alpha = 0)
+  model <- cv_ridge$glmnet.fit
+  model$lambda.min <- cv_ridge$lambda.min
   model$cv <- cv_ridge
   return(model)
 }

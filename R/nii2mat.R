@@ -9,7 +9,7 @@
 #' @concept neuroimaging
 #' @param in_path Input path to 3D or 4D NIfTI file.
 #' @param in_mask Input path to 3D binary mask NIfTI file. Optional. If NULL, all voxels are included.
-#' @param out_path Optional input path to save the 2D matrix output (.rds format recommended).
+#' @param out_path Optional output path to save the 2D matrix output (.rds format recommended).
 #' @param overwrite Logical. If TRUE, overwrites an existing file at out_path. Default is FALSE.
 #'
 #' @return A 2D numeric matrix with dimensions \code{[T x V]}.
@@ -41,9 +41,12 @@ nii2mat <- function(in_path, in_mask = NULL, out_path = NULL, overwrite = FALSE)
   # 2. Read data
   img <- readNifti(in_path)
   dims_raw <- dim(img)
+  if (!(length(dims_raw) %in% c(3L, 4L))) {
+    stop("Error: Input NIfTI must be 3D or 4D.")
+  }
 
   # Coerce single-volume (3D) to a 4D structure safely [X, Y, Z, 1]
-  dims_4d <- if (length(dims_raw) == 3) c(dims_raw, 1) else dims_raw
+  dims_4d <- if (length(dims_raw) == 3L) c(dims_raw, 1L) else dims_raw
   t_dim <- dims_4d[4]
   total_spatial_voxels <- prod(dims_4d[1:3])
 
@@ -51,11 +54,14 @@ nii2mat <- function(in_path, in_mask = NULL, out_path = NULL, overwrite = FALSE)
   if (!is.null(in_mask)) {
     mask <- RNifti::readNifti(in_mask)
     dims_mask <- dim(mask)
+    if (!(length(dims_mask) == 3L || (length(dims_mask) == 4L && dims_mask[4] == 1L))) {
+      stop("Error: 'in_mask' must be a 3D NIfTI volume (or 4D with singleton 4th dimension).")
+    }
     if (!all(dims_4d[1:3] == dims_mask[1:3])) {
       stop(sprintf("Spatial dimension mismatch! Image spatial size: [%s] vs Mask size: [%s]",
                    paste(dims_4d[1:3], collapse="x"), paste(dims_mask[1:3], collapse="x")))
     }
-    logical_mask <- as.logical(mask > 0)
+    logical_mask <- as.vector(!is.na(mask) & mask > 0)
   } else {
     # If no mask is passed, generate an all-inclusive TRUE logical mask
     logical_mask <- rep(TRUE, total_spatial_voxels)

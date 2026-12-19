@@ -30,6 +30,6 @@ plot_cor_heatmap <- function(data) {
     labs(x = NULL,
          y = NULL,
          fill = "Correlation") +
-    scale_fill_distiller(palette = "RdBu", values = c(-1, 1)) +
+    scale_fill_distiller(palette = "RdBu", limits = c(-1, 1)) +
     theme(axis.text.x = element_text(hjust = 1, angle = 45))
 }

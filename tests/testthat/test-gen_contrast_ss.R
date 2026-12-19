@@ -1,4 +1,5 @@
 test_that("gen_contrast_ss works for continuous and categorical variables, custom contrasts, covariates, and polynomials", {
+  skip_if_not_installed("carData")
   data <- carData::Salaries
 
   # --- Test Case 1: One-way Continuous Focal (no moderators, no covariates) ---
@@ -118,6 +119,7 @@ test_that("gen_contrast_ss works for continuous and categorical variables, custo
 })
 
 test_that("gen_contrast_ss works with lmerTest S4 models", {
+  skip_if_not_installed("carData")
   skip_if_not_installed("lmerTest")
   skip_if_not_installed("lme4")
   
@@ -134,7 +136,6 @@ test_that("gen_contrast_ss works with lmerTest S4 models", {
 
 test_that("gen_contrast_ss sets unspecified factor covariates to 0", {
   skip_if_not_installed("lme4")
-  library(lme4)
   
   set.seed(789)
   n_test <- 200
@@ -148,7 +149,7 @@ test_that("gen_contrast_ss sets unspecified factor covariates to 0", {
   )
   contrasts(df_test$Network) <- contr.sum(4)
   
-  fit_test <- lmer(y ~ Age * Time * Difficulty * Network + (1 | Subject), data = df_test)
+  fit_test <- lme4::lmer(y ~ Age * Time * Difficulty * Network + (1 | Subject), data = df_test)
   
   c_test <- gen_contrast_ss(fit_test, 'Age', m = list('Time' = 0:1, 'Difficulty' = 'real'))
   
@@ -159,7 +160,6 @@ test_that("gen_contrast_ss sets unspecified factor covariates to 0", {
 
 test_that("gen_contrast_ss validates covariates argument inputs", {
   skip_if_not_installed("lme4")
-  library(lme4)
   
   set.seed(999)
   n_test <- 100
@@ -172,7 +172,7 @@ test_that("gen_contrast_ss validates covariates argument inputs", {
   )
   
   # Fit model where Time interacts with Age, but Difficulty does NOT interact with Age
-  fit_test <- lmer(y ~ Age * Time + Difficulty + (1 | Subject), data = df_test)
+  fit_test <- lme4::lmer(y ~ Age * Time + Difficulty + (1 | Subject), data = df_test)
   
   # 1. Expect error if a covariate length is not exactly 1
   expect_error(
@@ -194,6 +194,7 @@ test_that("gen_contrast_ss validates covariates argument inputs", {
 })
 
 test_that("gen_contrast_ss allows specifying factor level and custom contrast columns in covariates", {
+  skip_if_not_installed("carData")
   data <- carData::Salaries
   data$rank <- factor(data$rank)
   contrasts(data$rank) <- contr.sum(3)

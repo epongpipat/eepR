@@ -29,9 +29,9 @@ plot_brain(
 
 \item{out_path}{path to save image (default: NULL)}
 
-\item{out_width}{width to saved image in inches (default: 11)}
+\item{out_width}{width to saved image in inches (default: 12)}
 
-\item{out_height}{height of saved image in inches (default: 8.5)}
+\item{out_height}{height of saved image in inches (default: 3)}
 
 \item{...}{extra options to pass to \code{plot_brain_slice()}}
 }
@@ -48,6 +48,7 @@ plot_brain(brain, indices = c(3, 3, 3))
 \seealso{
 Other neuroimaging helpers:
 \code{\link[=compare_brains]{compare_brains()}},
+\code{\link[=convert_lut_fs2bids]{convert_lut_fs2bids()}},
 \code{\link[=convet_lut_fs2bids]{convet_lut_fs2bids()}},
 \code{\link[=extract_brain_slice]{extract_brain_slice()}},
 \code{\link[=get_3dstats]{get_3dstats()}},

@@ -1,4 +1,5 @@
 test_that("gen_data_jn works for continuous focal variables and handles moderators and significance", {
+  skip_if_not_installed("carData")
   data <- carData::Salaries
 
   # --- Test Case 1: Continuous focal with continuous moderator ---
@@ -55,6 +56,7 @@ test_that("gen_data_jn works for continuous focal variables and handles moderato
 })
 
 test_that("gen_data_jn works with lmerTest S4 models and supports plotting", {
+  skip_if_not_installed("carData")
   skip_if_not_installed("lmerTest")
   skip_if_not_installed("lme4")
   
@@ -116,7 +118,6 @@ test_that("gen_data_jn works with lmerTest S4 models and supports plotting", {
 
 test_that("lmer sum contrasts preserve all factor levels in gen_contrast_ss and gen_data_jn", {
   skip_if_not_installed("lme4")
-  library(lme4)
   
   set.seed(456)
   n_test <- 200
@@ -130,7 +131,7 @@ test_that("lmer sum contrasts preserve all factor levels in gen_contrast_ss and 
   )
   contrasts(df_test$Network) <- contr.sum(4)
   
-  fit_test <- lmer(y ~ Age * Time * Difficulty * Network + (1 | Subject), data = df_test)
+  fit_test <- lme4::lmer(y ~ Age * Time * Difficulty * Network + (1 | Subject), data = df_test)
   
   c_test <- gen_contrast_ss(fit_test, 'Age', m = list('Time' = 0:1, 'Difficulty' = 'real', 'Network' = 'real'))
   df_coef_test <- tidy_es(multcomp::glht(fit_test, c_test), mcc = 'none')

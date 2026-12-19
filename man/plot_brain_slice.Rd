@@ -18,7 +18,7 @@ plot_brain_slice(
 )
 }
 \arguments{
-\item{df}{brain slice data (output of \code{plot_brain_slice()})}
+\item{df}{brain slice data (output of \code{extract_brain_slice()})}
 
 \item{title}{title of plot (default: NULL)}
 
@@ -36,7 +36,7 @@ plot_brain_slice(
 
 \item{legend_title}{title of fill legend (default: NULL)}
 
-\item{slice_label_offset}{slice label offset (default: 0.25)}
+\item{slice_label_offset}{slice label offset (default: 0.1)}
 }
 \value{
 ggplot2 figure of brain slice
@@ -52,6 +52,7 @@ plot_brain_slice(slice)
 \seealso{
 Other neuroimaging helpers:
 \code{\link[=compare_brains]{compare_brains()}},
+\code{\link[=convert_lut_fs2bids]{convert_lut_fs2bids()}},
 \code{\link[=convet_lut_fs2bids]{convet_lut_fs2bids()}},
 \code{\link[=extract_brain_slice]{extract_brain_slice()}},
 \code{\link[=get_3dstats]{get_3dstats()}},

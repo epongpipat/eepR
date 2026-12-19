@@ -30,30 +30,24 @@ extract_model_data <- function(model,
     }, error = function(e) NULL)
   }
   
+  used_fallback <- FALSE
   if (!is.null(data_obj) && is.data.frame(data_obj)) {
     # Get RHS (and LHS) raw variables
     terms_obj <- stats::terms(model)
-    all_vars <- all.vars(terms_obj)
-    
-    if (!include_response) {
-      resp_idx <- attr(terms_obj, "response")
-      if (resp_idx > 0) {
-        resp_var <- all.vars(terms_obj)[resp_idx]
-        all_vars <- setdiff(all_vars, resp_var)
-      }
-    }
+    all_vars <- all.vars(if (include_response) terms_obj else stats::delete.response(terms_obj))
     
     valid_vars <- intersect(all_vars, colnames(data_obj))
-    out_df <- data_obj[, valid_vars, drop = FALSE]
+    out_df <- as.data.frame(data_obj[, valid_vars, drop = FALSE])
     
     # Filter/align rows to match the model frame (e.g. handles subset/drop_na)
     mf <- tryCatch(stats::model.frame(model), error = function(e) NULL)
-    if (!is.null(mf)) {
+    if (!is.null(mf) && drop_na) {
       # Use rownames of the model frame to subset the data (handles na.action/subsetting)
       out_df <- out_df[rownames(mf), , drop = FALSE]
     }
     
   } else {
+    used_fallback <- TRUE
     # Fallback to model frame
     if (inherits(model, c("merMod", "lmerModLmerTest"))) {
       mf <- stats::model.frame(model)
@@ -100,7 +94,7 @@ extract_model_data <- function(model,
                    paste(missing_vars, collapse = ", ")))
     }
     out_df <- out_df[, vars, drop = FALSE]
-  } else if (is.null(data_obj) && !include_response) {
+  } else if (used_fallback && !include_response) {
     # If fallback was used and we do not want the response, drop it
     terms_obj <- stats::terms(model)
     resp_idx  <- attr(terms_obj, "response")

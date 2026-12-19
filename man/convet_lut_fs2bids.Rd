@@ -7,21 +7,22 @@
 convet_lut_fs2bids(lut, out_path = NULL, overwrite = FALSE)
 }
 \arguments{
-\item{lut}{input path to look up table in freesurfer format}
+\item{lut}{data.frame or input path to look up table in freesurfer format}
 
 \item{out_path}{output path to look up table in BIDS format (default: NULL)}
 
-\item{overwrite}{flag to overwrite (default: 0)}
+\item{overwrite}{logical flag to overwrite (default: FALSE)}
 }
 \value{
 A data.frame with BIDS-style LUT columns; optionally writes it to \code{out_path}.
 }
 \description{
-converts look up table (LUT) from freesurfer-format (No., Label Name, R, G, B, A) to BIDS-format (index, name, color [hex], alpha)
+Deprecated alias for \code{convert_lut_fs2bids()}.
 }
 \seealso{
 Other neuroimaging helpers:
 \code{\link[=compare_brains]{compare_brains()}},
+\code{\link[=convert_lut_fs2bids]{convert_lut_fs2bids()}},
 \code{\link[=extract_brain_slice]{extract_brain_slice()}},
 \code{\link[=get_3dstats]{get_3dstats()}},
 \code{\link[=plot_brain]{plot_brain()}},

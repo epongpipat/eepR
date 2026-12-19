@@ -10,7 +10,7 @@ warning_msg(msg)
 \item{msg}{warning message to print}
 }
 \value{
-Invisibly returns \code{NULL}; prints a formatted warning message.
+Invisibly returns the warning message string after signaling a warning.
 }
 \description{
 warning_msg

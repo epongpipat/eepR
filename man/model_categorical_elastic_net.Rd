@@ -4,7 +4,7 @@
 \alias{model_categorical_elastic_net}
 \title{model_categorical_elastic_net}
 \usage{
-model_categorical_elastic_net(x, y, alpha_list = seq(1e-04, 0.9999, 1e-04))
+model_categorical_elastic_net(x, y, alpha_list = seq(0.1, 0.9, 0.1))
 }
 \arguments{
 \item{x}{features/predictors used in prediction of outcome}

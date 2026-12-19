@@ -29,14 +29,13 @@ extract_interaction_terms <- function(model, predictor) {
       if (length(other_vars) > 0) {
         # Interaction with other variables
         for (ov in other_vars) {
-          interact_terms <- c(interact_terms, setNames(label, ov))
+          interact_terms <- c(interact_terms, stats::setNames(label, ov))
         }
-      } else {
-        # Check for self-interaction / polynomial / non-linear terms
-        is_self_interact <- grepl("poly\\(|I\\(|\\^|log\\(|sqrt\\(|\\*", label)
-        if (is_self_interact) {
-          interact_terms <- c(interact_terms, setNames(label, raw_pred))
-        }
+      }
+      # Check for self-interaction / polynomial / non-linear terms (even when combined with other vars)
+      is_self_interact <- grepl("poly\\(|I\\(|\\^|log[0-9p]*\\(|sqrt\\(|exp\\(|ns\\(|bs\\(|\\*", label)
+      if (is_self_interact) {
+        interact_terms <- c(interact_terms, stats::setNames(label, raw_pred))
       }
     }
   }

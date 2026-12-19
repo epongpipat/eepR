@@ -11,25 +11,27 @@
 #'
 #' @returns Character string with APA-formatted results.
 #' @export
-#' @importFrom scales scientific
 #' @importFrom glue glue
 #' @importFrom effectsize F_to_eta2_adj t_to_eta2_adj
 glht2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html', test = c('t', 'F')) {
   test <- match.arg(test)
 
   # Check validation of level and format
-  if (level <= 0 || level >= 1) {
+  if (!is.numeric(level) || length(level) != 1L || is.na(level) || level <= 0 || level >= 1) {
     stop(glue("invalid level ({level}). must be within > 0 and < 1"))
   }
 
   format_valid <- c('plain', 'html')
-  if (!format %in% format_valid) {
-    stop(glue("not a valid format ({format}). must be either: {paste0(format_valid, collapse = ', ')}"))
+  if (!is.character(format) || length(format) != 1L || !(format %in% format_valid)) {
+    stop(glue("not a valid format ({paste(format, collapse = ', ')}). must be either: {paste0(format_valid, collapse = ', ')}"))
   }
 
   if (test == 'F') {
     # F-test logic
     if (inherits(m, "summary.glht")) {
+      if (is.null(m$test$fstat)) {
+        stop("summary.glht object does not contain F-test results; pass a glht object or summary(m, test = multcomp::Ftest())")
+      }
       fitcs <- m
     } else if (inherits(m, "glht")) {
       fitcs <- summary(m, test = multcomp::Ftest())
@@ -40,7 +42,24 @@ glht2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html'
     F_stat <- as.vector(fitcs$test$fstat)[1]
     df1 <- fitcs$test$df[1]
     df2 <- fitcs$test$df[2]
-    
+    p <- as.vector(fitcs$test$pvalue)[1]
+
+    underlying_model <- fitcs$model
+    if ((is.null(df2) || length(df2) == 0 || is.na(df2) || df2 <= 0) &&
+        inherits(underlying_model, c("lmerMod", "lmerModLmerTest")) &&
+        requireNamespace("lmerTest", quietly = TRUE)) {
+      contest_res <- tryCatch(
+        lmerTest::contest(underlying_model, L = fitcs$linfct, joint = TRUE),
+        error = function(e) NULL
+      )
+      if (!is.null(contest_res)) {
+        df1 <- contest_res$NumDF[1]
+        df2 <- contest_res$DenDF[1]
+        F_stat <- contest_res$`F value`[1]
+        p <- contest_res$`Pr(>F)`[1]
+      }
+    }
+
     F_stat_str <- format_numeric(F_stat, digits = digits, format = format)
     if (format == 'html') {
       F_str <- glue("<i>F</i>({df1}, {df2}) = {F_stat_str}")
@@ -48,7 +67,6 @@ glht2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html'
       F_str <- glue("F({df1}, {df2}) = {F_stat_str}")
     }
 
-    p <- as.vector(fitcs$test$pvalue)[1]
     p_formatted <- format_numeric(p, digits = digits, format = format)
     if (format == 'html') {
       p_str <- glue("<i>p</i> = {p_formatted}")
@@ -56,7 +74,11 @@ glht2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html'
       p_str <- glue("p = {p_formatted}")
     }
 
-    rsq_adj <- F_to_eta2_adj(F_stat, df = df1, df_error = df2)[[1]]
+    rsq_adj <- if (!is.null(df2) && length(df2) == 1L && !is.na(df2) && df2 > 0) {
+      tryCatch(F_to_eta2_adj(F_stat, df = df1, df_error = df2)[[1]], error = function(e) NA_real_)
+    } else {
+      NA_real_
+    }
     rsq_adj_val <- format_numeric(rsq_adj, digits = digits, format = format)
     if (format == 'html') {
       rsq_adj_str <- glue("<i>R<sup>2</sup><sub>Adj.</sub></i> = {rsq_adj_val}")
@@ -69,6 +91,9 @@ glht2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html'
   } else {
     # t-test logic
     if (inherits(m, "summary.glht")) {
+      if (is.null(m$test$coefficients) || is.null(m$test$tstat)) {
+        stop("summary.glht object does not contain t-test results; pass a glht object or summary(m)")
+      }
       fitcs <- m
     } else if (inherits(m, "glht")) {
       fitcs <- summary(m)
@@ -81,8 +106,8 @@ glht2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html'
     term_names <- names(coefficients)
 
     # filter terms
-    if (length(terms) == 1 && terms == 'all') {
-      indices <- 1:length(coefficients)
+    if (length(terms) == 1L && identical(terms, 'all')) {
+      indices <- seq_along(coefficients)
     } else {
       indices <- which(term_names %in% terms)
       if (length(indices) == 0) {
@@ -92,15 +117,26 @@ glht2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html'
 
     # degrees of freedom
     df_r <- fitcs$df
-    if (is.null(df_r) || length(df_r) == 0 || df_r == 0) {
-      df_r <- tryCatch(fitcs$model$df.residual, error = function(e) NULL)
+    underlying_model <- fitcs$model
+    if (is.null(df_r) || length(df_r) == 0 || is.na(df_r) || df_r <= 0) {
+      if (inherits(underlying_model, c("lmerMod", "lmerModLmerTest")) &&
+          requireNamespace("lmerTest", quietly = TRUE)) {
+        df_r <- tryCatch({
+          vapply(seq_len(nrow(fitcs$linfct)), function(idx) {
+            as.numeric(lmerTest::contest1D(underlying_model, L = fitcs$linfct[idx, ])$df)
+          }, numeric(1L))
+        }, error = function(e) rep(NA_real_, length(coefficients)))
+      } else {
+        df_fallback <- tryCatch(underlying_model$df.residual, error = function(e) NULL)
+        df_r <- if (is.null(df_fallback) || length(df_fallback) == 0 || df_fallback <= 0) NA_real_ else df_fallback
+      }
     }
-    if (is.null(df_r) || length(df_r) == 0) {
-      df_r <- NA_real_
+    if (length(df_r) == 1L) {
+      df_r <- rep(df_r, length(coefficients))
     }
 
     # confidence intervals
-    ci_obj <- confint(fitcs, level = level)
+    ci_obj <- stats::confint(fitcs, level = level)
 
     for (i in indices) {
       b <- coefficients[i]
@@ -111,12 +147,13 @@ glht2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html'
         b_str <- glue("b = {b_formatted}")
       }
 
+      df_i <- df_r[i]
       t_val <- fitcs$test$tstat[i]
       t_formatted <- format_numeric(t_val, digits = digits, format = format)
       if (format == 'html') {
-        t_str <- glue("<i>t</i>({df_r}) = {t_formatted}")
+        t_str <- glue("<i>t</i>({df_i}) = {t_formatted}")
       } else if (format == 'plain') {
-        t_str <- glue("t({df_r}) = {t_formatted}")
+        t_str <- glue("t({df_i}) = {t_formatted}")
       }
 
       p <- fitcs$test$pvalues[i]
@@ -127,7 +164,11 @@ glht2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html'
         p_str <- glue("p = {p_formatted}")
       }
 
-      rsq_adj <- t_to_eta2_adj(t_val, df_error = df_r)[[1]]
+      rsq_adj <- if (!is.na(df_i) && df_i > 0) {
+        tryCatch(t_to_eta2_adj(t_val, df_error = df_i)[[1]], error = function(e) NA_real_)
+      } else {
+        NA_real_
+      }
       rsq_adj_val <- format_numeric(rsq_adj, digits = digits, format = format)
       if (format == 'html') {
         rsq_adj_str <- glue("<i>R<sup>2</sup><sub>Adj.</sub></i> = {rsq_adj_val}")

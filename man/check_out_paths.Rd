@@ -4,12 +4,12 @@
 \alias{check_out_paths}
 \title{check_out_paths}
 \usage{
-check_out_paths(paths, overwrite = 0)
+check_out_paths(paths, overwrite = FALSE)
 }
 \arguments{
 \item{paths}{paths to check}
 
-\item{overwrite}{boolean}
+\item{overwrite}{logical (or 0/1) flag indicating whether overwriting existing paths is allowed (default: FALSE)}
 }
 \value{
 Invisibly returns \code{NULL}; errors or warns if output paths already exist.

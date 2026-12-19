@@ -4,7 +4,13 @@
 \alias{eval_cmd}
 \title{eval_cmd}
 \usage{
-eval_cmd(cmd, out_paths, overwrite = FALSE, print = FALSE)
+eval_cmd(
+  cmd,
+  out_paths,
+  overwrite = FALSE,
+  print = FALSE,
+  envir = parent.frame()
+)
 }
 \arguments{
 \item{cmd}{string expression to evaluate}
@@ -14,6 +20,8 @@ eval_cmd(cmd, out_paths, overwrite = FALSE, print = FALSE)
 \item{overwrite}{flag to overwrite output paths (default: FALSE)}
 
 \item{print}{flag to print command only (default: FALSE)}
+
+\item{envir}{environment in which to evaluate \code{cmd} (default: \code{parent.frame()})}
 }
 \value{
 Invisibly returns \code{NULL}; evaluates \code{cmd} for its side effects.

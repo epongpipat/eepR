@@ -10,6 +10,6 @@
 #' @examples
 #' nice_table(head(mtcars))
 nice_table <- function(table) {
-  kable(table) %>%
+  kable(table, format = "html") |>
     kable_styling(bootstrap_options = c("striped", "hover", "condensed", "responsive"))
 }

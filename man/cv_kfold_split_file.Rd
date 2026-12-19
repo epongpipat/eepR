@@ -4,7 +4,7 @@
 \alias{cv_kfold_split_file}
 \title{cv_kfold_split_file}
 \usage{
-cv_kfold_split_file(x_path, y_path, k_fold, out_dir)
+cv_kfold_split_file(x_path, y_path, k_fold, out_dir, seed = NULL)
 }
 \arguments{
 \item{x_path}{path to predictor CSV file}
@@ -14,6 +14,8 @@ cv_kfold_split_file(x_path, y_path, k_fold, out_dir)
 \item{k_fold}{number of folds}
 
 \item{out_dir}{output directory for split CSV files}
+
+\item{seed}{optional integer random seed for reproducible fold shuffling (default: NULL)}
 }
 \value{
 Invisibly returns \code{NULL}; writes k-fold train/test CSV files to \code{out_dir}.

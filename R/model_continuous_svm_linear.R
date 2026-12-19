@@ -8,14 +8,15 @@
 #' @return linear svm model
 #' @export
 #' @importFrom e1071 svm
+#' @importFrom dplyr select all_of
 #' @examples
 #' data <- data.frame(y = mtcars$mpg, wt = mtcars$wt, hp = mtcars$hp)
 #' model_continuous_svm_linear(data, "y")
 model_continuous_svm_linear <- function(data, y) {
-  x <- data %>% dplyr::select(-y) %>% as.matrix()
-  y <- data %>% dplyr::select(y) %>% as.matrix()
+  x <- data |> dplyr::select(-dplyr::all_of(y)) |> as.matrix()
+  y_vec <- data[[y]]
 
- model <- svm(x = x, y = y, kernel = "linear", type = "eps-regression")
- model$w <- t(model$coefs) %*% model$SV
- return(model)
+  model <- svm(x = x, y = y_vec, kernel = "linear", type = "eps-regression")
+  model$w <- t(model$coefs) %*% model$SV
+  return(model)
 }

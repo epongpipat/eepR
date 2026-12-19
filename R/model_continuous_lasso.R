@@ -13,10 +13,11 @@
 #' data <- data.frame(y = mtcars$mpg, wt = mtcars$wt, hp = mtcars$hp)
 #' model_continuous_lasso(data, "y")
 model_continuous_lasso <- function(data, y) {
-  x <- data %>% dplyr::select(-y) %>% as.matrix()
-  y <- data %>% dplyr::select(y) %>% as.matrix()
-  cv_lasso <- cv.glmnet(x, y, alpha = 1)
-  model <- glmnet(x, y, alpha = 1, lambda = cv_lasso$lambda.min)
+  x <- data |> dplyr::select(-dplyr::all_of(y)) |> as.matrix()
+  y_vec <- data |> dplyr::select(dplyr::all_of(y)) |> as.matrix()
+  cv_lasso <- cv.glmnet(x, y_vec, alpha = 1)
+  model <- cv_lasso$glmnet.fit
+  model$lambda.min <- cv_lasso$lambda.min
   model$cv <- cv_lasso
   return(model)
 }

@@ -22,7 +22,7 @@ and orientation template (e.g., a T1w or a reference functional volume). Require
 \item{in_mask}{Optional path to a 3D binary mask NIfTI file. If provided, matrix columns
 are mapped back to active mask coordinates. If NULL, columns are mapped to the full volume.}
 
-\item{out_path}{Optional input path to save the reconstructed NIfTI file (.nii or .nii.gz).}
+\item{out_path}{Optional output path to save the reconstructed NIfTI file (.nii or .nii.gz).}
 
 \item{overwrite}{Logical. If TRUE, overwrites an existing file at out_path. Default is FALSE.}
 }

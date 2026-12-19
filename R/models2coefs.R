@@ -3,7 +3,7 @@
 #' @description combines model(s) into a single coefficients table. Uses \code{tidy_es()} and adds extra columns of extra model attributes
 #' @concept stats
 #' @family model summary helpers
-#' @param model a single model or a list of models
+#' @param models a single model or a list of models
 #' @param attribute name of attribute list to turn in columns (default: 'extra_info')
 #' @return data.frame of extra_info of model attributes, renamed tidy, and effect size
 #' @export
@@ -21,9 +21,14 @@ models2coefs <- function(models, attribute = 'extra_info') {
   }
 
   lapply(models, function(m) {
-    df1 <- data.frame(attr(m, attribute))
+    extra <- attr(m, attribute)
     df2 <- tidy_es(m)
-    df <- cbind(df1, df2)
+    if (is.null(extra) || length(extra) == 0L) {
+      df <- df2
+    } else {
+      df1 <- as.data.frame(extra)
+      df <- cbind(df1, df2)
+    }
     rownames(df) <- NULL
     return(df)
   }) |>

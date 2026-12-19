@@ -12,7 +12,7 @@
 #'        and orientation template (e.g., a T1w or a reference functional volume). Required.
 #' @param in_mask Optional path to a 3D binary mask NIfTI file. If provided, matrix columns
 #'        are mapped back to active mask coordinates. If NULL, columns are mapped to the full volume.
-#' @param out_path Optional input path to save the reconstructed NIfTI file (.nii or .nii.gz).
+#' @param out_path Optional output path to save the reconstructed NIfTI file (.nii or .nii.gz).
 #' @param overwrite Logical. If TRUE, overwrites an existing file at out_path. Default is FALSE.
 #'
 #' @return An \code{internalimage} object from the \code{RNifti} package, invisibly returned
@@ -30,8 +30,8 @@
 mat2nii <- function(matrix_2d, in_reference, in_mask = NULL, out_path = NULL, overwrite = FALSE) {
 
   # 1. Parameter and File Validation
-  if (!is.matrix(matrix_2d)) {
-    stop("Error: 'matrix_2d' must be a standard 2D R matrix.")
+  if (!is.matrix(matrix_2d) || !is.numeric(matrix_2d) || nrow(matrix_2d) < 1L) {
+    stop("Error: 'matrix_2d' must be a non-empty 2D numeric R matrix.")
   }
 
   if (missing(in_reference) || is.null(in_reference)) {
@@ -59,19 +59,28 @@ mat2nii <- function(matrix_2d, in_reference, in_mask = NULL, out_path = NULL, ov
 
   # 2. Extract Master Geometry Settings
   ref_nifti <- RNifti::readNifti(in_reference)
-  target_spatial_dims <- dim(ref_nifti)[1:3]
+  ref_dims <- dim(ref_nifti)
+  if (length(ref_dims) < 3L) {
+    stop("Error: 'in_reference' must be at least 3D.")
+  }
+  target_spatial_dims <- ref_dims[1:3]
   total_spatial_voxels <- prod(target_spatial_dims)
 
   # 3. Spatial Array Projection Logic
   if (!is.null(in_mask)) {
     message("Applying spatial mask coordinates for reconstruction...")
     mask_nifti <- RNifti::readNifti(in_mask)
+    mask_dims <- dim(mask_nifti)
 
-    if (!all(dim(mask_nifti)[1:3] == target_spatial_dims)) {
+    if (!(length(mask_dims) == 3L || (length(mask_dims) == 4L && mask_dims[4] == 1L))) {
+      stop("Error: 'in_mask' must be a 3D NIfTI volume (or 4D with singleton 4th dimension).")
+    }
+
+    if (!all(mask_dims[1:3] == target_spatial_dims)) {
       stop("Spatial dimension mismatch between 'in_reference' and 'in_mask'.")
     }
 
-    logical_mask <- as.logical(mask_nifti > 0)
+    logical_mask <- as.vector(!is.na(mask_nifti) & mask_nifti > 0)
     in_mask_count <- sum(logical_mask)
 
     if (matrix_cols != in_mask_count) {

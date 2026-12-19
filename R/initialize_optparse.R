@@ -13,22 +13,33 @@
 initialize_optparse <- function(func_name, func_path = NULL, out_path = NULL) {
 
   # write optparse section
-  opts <- formals(func_name)
-  out <- glue('#!{system("which Rscript", intern = T)} --vanilla')
+  if (!is.null(func_path)) {
+    tmp_env <- new.env(parent = globalenv())
+    sys.source(func_path, envir = tmp_env)
+    opts <- formals(get(func_name, envir = tmp_env))
+  } else {
+    opts <- formals(func_name)
+  }
+  opt_names <- setdiff(names(opts), "...")
+
+  rscript_bin <- file.path(R.home("bin"), "Rscript")
+  out <- glue('#!{rscript_bin} --vanilla')
   out <- glue("{out}\n\nsuppressMessages(require(optparse))")
   out <- glue('{out}\noption_list <- list(')
-  for (i in 1:length(names(opts))) {
-    opt <- names(opts)[i]
-    val <- opts[[opt]]
-    out <- paste0(out, "\n  make_option(opt_str = c('--", opt,"')")
-    if (opts[[opt]] != "") {
-      if (is.character(val)) {
+  for (i in seq_along(opt_names)) {
+    opt <- opt_names[i]
+    out <- paste0(out, "\n  make_option(opt_str = c('--", opt, "')")
+    has_default <- !identical(opts[[opt]], quote(expr = ))
+    if (has_default) {
+      val <- opts[[opt]]
+      if (is.character(val) && length(val) == 1L) {
         out <- glue('{out}, default = "{val}", type = "character", help = "[default: %default]"')
       } else {
-        out <- glue("{out}, default = {val}")
+        val_str <- paste(deparse(val), collapse = "")
+        out <- glue("{out}, default = {val_str}")
       }
     }
-    if (i == length(names(opts))){
+    if (i == length(opt_names)) {
       out <- glue("{out})")
     } else {
       out <- glue("{out}),")
@@ -43,9 +54,9 @@ initialize_optparse <- function(func_name, func_path = NULL, out_path = NULL) {
     out <- glue('{out}\nsource("{func_path}")')
   }
   out <- glue('{out}\n{func_name}(')
-  for (i in 1:length(names(opts))) {
-    opt <- names(opts)[i]
-    if (i == 1) {
+  for (i in seq_along(opt_names)) {
+    opt <- opt_names[i]
+    if (i == 1L) {
       out <- glue('{out}opts${opt}')
     } else {
       out <- glue('{out}, opts${opt}')
@@ -56,7 +67,7 @@ initialize_optparse <- function(func_name, func_path = NULL, out_path = NULL) {
   # save file
   if (!is.null(out_path)) {
     cat(out, file = out_path)
-    system(glue('chmod +x {out_path}'))
+    Sys.chmod(out_path, mode = "0755")
   }
   return(out)
 }

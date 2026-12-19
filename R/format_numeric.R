@@ -12,8 +12,15 @@
 #' @importFrom glue glue
 #' @importFrom stringr str_split
 format_numeric <- function(x, digits = 3, format = 'html') {
+  format <- match.arg(format, c('html', 'plain'))
+  if (length(x) != 1L) {
+    stop("x must be a single numeric value")
+  }
   if (is.na(x)) {
     return(NA_character_)
+  }
+  if (is.infinite(x)) {
+    return(as.character(x))
   }
 
   if (x == 0) {
@@ -24,12 +31,12 @@ format_numeric <- function(x, digits = 3, format = 'html') {
     exp_val <- as.numeric(x_str_parts[2])
 
     if (format == 'html') {
-      x_str <- glue("{x_str_parts[1]}×10<sup>{exp_val}</sup>")
+      x_str <- glue("{x_str_parts[1]}\u00d710<sup>{exp_val}</sup>")
     } else {
-      x_str <- glue("{x_str_parts[1]}×10^{exp_val}")
+      x_str <- glue("{x_str_parts[1]}\u00d710^{exp_val}")
     }
   } else {
     x_str <- sprintf(glue("%.{digits}f"), x)
   }
-  return(x_str)
+  return(as.character(x_str))
 }

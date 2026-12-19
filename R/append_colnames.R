@@ -14,6 +14,9 @@
 #' df <- append_colnames(carData::Salaries, prefix = 'p_', suffix = '_s')
 #' head(df)
 append_colnames <- function(data, prefix = NULL, suffix = NULL) {
+  if (is.null(colnames(data)) || length(colnames(data)) == 0L) {
+    return(data)
+  }
   colnames(data) <- paste0(prefix, colnames(data), suffix)
   return(data)
 }
@@ -34,7 +37,7 @@ append_colnames <- function(data, prefix = NULL, suffix = NULL) {
 #' df <- append_prefix_to_colnames(carData::Salaries, 'p_')
 #' head(df)
 append_prefix_to_colnames <- function(data, prefix) {
-  lifecycle::deprecate_warn("1.0.0", "append_suffix_to_colnames()", "append_colnames(prefix)")
+  lifecycle::deprecate_warn("1.0.0", "append_prefix_to_colnames()", "append_colnames(prefix)")
   return(append_colnames(data = data, prefix = prefix))
 }
 

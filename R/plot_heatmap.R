@@ -189,7 +189,7 @@ plot_heatmap <- function(affine_matrix,
     if (!file.exists(lut)) {
       stop(sprintf("Lookup table file does not exist: %s", lut))
     }
-    df_lut <- read.delim(lut, header = TRUE, sep = "\t", check.names = FALSE, stringsAsFactors = FALSE)
+    df_lut <- utils::read.delim(lut, header = TRUE, sep = "\t", check.names = FALSE, stringsAsFactors = FALSE)
   } else {
     df_lut <- as.data.frame(lut, check.names = FALSE, stringsAsFactors = FALSE)
   }
@@ -204,10 +204,15 @@ plot_heatmap <- function(affine_matrix,
     stop(sprintf("Grouping variable '%s' not found in lookup table. Available columns: %s", 
                   group_by, paste(colnames(df_lut), collapse = ", ")))
   }
-  # Check if group_by and color are 1-1 matching
-  group_to_color_counts <- tapply(df_lut$color, df_lut[[group_by]], function(x) length(unique(x)))
-  color_to_group_counts <- tapply(df_lut[[group_by]], df_lut$color, function(x) length(unique(x)))
-  if (any(group_to_color_counts != 1) || any(color_to_group_counts != 1)) {
+  # Check if group_by and color are 1-1 matching (drop unused factor levels and reject NAs)
+  if (any(is.na(df_lut$color)) || any(is.na(df_lut[[group_by]]))) {
+    stop(sprintf("Lookup table columns '%s' and 'color' must not contain NA values.", group_by))
+  }
+  grp_vec <- as.character(df_lut[[group_by]])
+  col_vec <- as.character(df_lut$color)
+  group_to_color_counts <- tapply(col_vec, grp_vec, function(x) length(unique(x)))
+  color_to_group_counts <- tapply(grp_vec, col_vec, function(x) length(unique(x)))
+  if (any(group_to_color_counts != 1, na.rm = TRUE) || any(color_to_group_counts != 1, na.rm = TRUE)) {
     stop(sprintf("The grouping variable '%s' and column 'color' must have a 1-to-1 mapping.", group_by))
   }
 
@@ -220,13 +225,17 @@ plot_heatmap <- function(affine_matrix,
     if (!file.exists(affine_matrix)) {
       stop(sprintf("Affine matrix file does not exist: %s", affine_matrix))
     }
-    # Detect delimiter (comma or tab)
+    # Detect delimiter (comma or tab) and whether file has a header row
     first_line <- readLines(affine_matrix, n = 1)
     sep <- ","
     if (grepl("\t", first_line)) {
       sep <- "\t"
     }
-    df_r <- read.delim(affine_matrix, sep = sep, header = TRUE, check.names = FALSE, stringsAsFactors = FALSE)
+    first_tokens <- trimws(strsplit(first_line, sep, fixed = TRUE)[[1]])
+    first_numeric <- suppressWarnings(as.numeric(first_tokens))
+    lut_idx_str <- as.character(df_lut$index)
+    is_header <- any(is.na(first_numeric)) || (length(first_tokens) == N && all(lut_idx_str %in% first_tokens))
+    df_r <- utils::read.delim(affine_matrix, sep = sep, header = is_header, check.names = FALSE, stringsAsFactors = FALSE)
   } else {
     df_r <- as.data.frame(affine_matrix, check.names = FALSE)
   }
@@ -270,9 +279,10 @@ plot_heatmap <- function(affine_matrix,
         clean_mat_names <- gsub("[^0-9]", "", mat_names)
         clean_mat_rownames <- gsub("[^0-9]", "", mat_rownames)
         
-        if (all(lut_indexes %in% clean_mat_names) && all(lut_indexes %in% clean_mat_rownames)) {
-          col_map <- setNames(mat_names, clean_mat_names)
-          row_map <- setNames(mat_rownames, clean_mat_rownames)
+        if (!anyDuplicated(clean_mat_names) && !anyDuplicated(clean_mat_rownames) &&
+            all(lut_indexes %in% clean_mat_names) && all(lut_indexes %in% clean_mat_rownames)) {
+          col_map <- stats::setNames(mat_names, clean_mat_names)
+          row_map <- stats::setNames(mat_rownames, clean_mat_rownames)
           
           target_cols <- col_map[lut_indexes]
           target_rows <- row_map[lut_indexes]
@@ -286,21 +296,23 @@ plot_heatmap <- function(affine_matrix,
 
   if (!matched) {
     if (nrow(df_r) != N || ncol(df_r) != N) {
-      warning(sprintf("Matrix dimensions (%dx%d) do not match the lookup table rows (%d). Alignment by position may be incorrect.", 
-                      nrow(df_r), ncol(df_r), N))
+      stop(sprintf("Matrix dimensions (%dx%d) do not match the lookup table rows (%d).",
+                   nrow(df_r), ncol(df_r), N))
     }
   }
 
-  # 4. Handle NA transformations
+  # 4. Handle NA transformations safely on a numeric matrix
+  mat_r <- as.matrix(df_r)
   if (diagonal_to_na) {
-    diag(df_r) <- NA
+    diag(mat_r) <- NA
   }
 
   if (!is.null(na_val)) {
     for (val in na_val) {
-      df_r[df_r == val] <- NA
+      mat_r[!is.na(mat_r) & mat_r == val] <- NA
     }
   }
+  df_r <- as.data.frame(mat_r, check.names = FALSE)
 
   # Sort lookup table by grouping variable and then index, and reorder matrix accordingly
   sort_idx <- order(df_lut[[group_by]], df_lut$index)
@@ -353,49 +365,22 @@ plot_heatmap <- function(affine_matrix,
     df_lut_long4 <- df_lut_long |> dplyr::mutate(x = N + step, y = y_mapped)
 
     if (diamond) {
-      poly_df1 <- make_polygon_data(df_lut_long1, "x", "y", "lut1")
-      poly_df2 <- make_polygon_data(df_lut_long2, "x", "y", "lut2")
-      poly_df3 <- make_polygon_data(df_lut_long3, "x", "y", "lut3")
-      poly_df4 <- make_polygon_data(df_lut_long4, "x", "y", "lut4")
+      poly_df_all <- rbind(
+        make_polygon_data(df_lut_long1, "x", "y", "lut1"),
+        make_polygon_data(df_lut_long2, "x", "y", "lut2"),
+        make_polygon_data(df_lut_long3, "x", "y", "lut3"),
+        make_polygon_data(df_lut_long4, "x", "y", "lut4")
+      )
 
       p <- p +
-        ggplot2::geom_polygon(data = poly_df1, ggplot2::aes(x = x_coord, y = y_coord, group = cell_id, fill = group_val)) +
-        ggplot2::scale_fill_manual(values = colors_vec, guide = if (legend_group_by) "legend" else "none") +
-        ggplot2::labs(fill = legend_title_group_by) +
-        ggnewscale::new_scale_fill() +
-        
-        ggplot2::geom_polygon(data = poly_df2, ggplot2::aes(x = x_coord, y = y_coord, group = cell_id, fill = group_val)) +
-        ggplot2::scale_fill_manual(values = colors_vec, guide = if (legend_group_by) "legend" else "none") +
-        ggplot2::labs(fill = legend_title_group_by) +
-        ggnewscale::new_scale_fill() +
-        
-        ggplot2::geom_polygon(data = poly_df3, ggplot2::aes(x = x_coord, y = y_coord, group = cell_id, fill = group_val)) +
-        ggplot2::scale_fill_manual(values = colors_vec, guide = if (legend_group_by) "legend" else "none") +
-        ggplot2::labs(fill = legend_title_group_by) +
-        ggnewscale::new_scale_fill() +
-        
-        ggplot2::geom_polygon(data = poly_df4, ggplot2::aes(x = x_coord, y = y_coord, group = cell_id, fill = group_val)) +
+        ggplot2::geom_polygon(data = poly_df_all, ggplot2::aes(x = x_coord, y = y_coord, group = cell_id, fill = group_val)) +
         ggplot2::scale_fill_manual(values = colors_vec, guide = if (legend_group_by) "legend" else "none") +
         ggplot2::labs(fill = legend_title_group_by) +
         ggnewscale::new_scale_fill()
     } else {
+      df_lut_borders <- rbind(df_lut_long1, df_lut_long2, df_lut_long3, df_lut_long4)
       p <- p +
-        ggplot2::geom_raster(data = df_lut_long1, ggplot2::aes(x = x, y = y, fill = group_val)) +
-        ggplot2::scale_fill_manual(values = colors_vec, guide = if (legend_group_by) "legend" else "none") +
-        ggplot2::labs(fill = legend_title_group_by) +
-        ggnewscale::new_scale_fill() +
-        
-        ggplot2::geom_raster(data = df_lut_long2, ggplot2::aes(x = x, y = y, fill = group_val)) +
-        ggplot2::scale_fill_manual(values = colors_vec, guide = if (legend_group_by) "legend" else "none") +
-        ggplot2::labs(fill = legend_title_group_by) +
-        ggnewscale::new_scale_fill() +
-        
-        ggplot2::geom_raster(data = df_lut_long3, ggplot2::aes(x = x, y = y, fill = group_val)) +
-        ggplot2::scale_fill_manual(values = colors_vec, guide = if (legend_group_by) "legend" else "none") +
-        ggplot2::labs(fill = legend_title_group_by) +
-        ggnewscale::new_scale_fill() +
-        
-        ggplot2::geom_raster(data = df_lut_long4, ggplot2::aes(x = x, y = y, fill = group_val)) +
+        ggplot2::geom_raster(data = df_lut_borders, ggplot2::aes(x = x, y = y, fill = group_val)) +
         ggplot2::scale_fill_manual(values = colors_vec, guide = if (legend_group_by) "legend" else "none") +
         ggplot2::labs(fill = legend_title_group_by) +
         ggnewscale::new_scale_fill()

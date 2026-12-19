@@ -4,7 +4,13 @@
 \alias{get_3dstats}
 \title{get_3dstats}
 \usage{
-get_3dstats(in_data, in_dseg, in_lut = NULL, out_path, overwrite = FALSE)
+get_3dstats(
+  in_data,
+  in_dseg,
+  in_lut = NULL,
+  out_path = NULL,
+  overwrite = FALSE
+)
 }
 \arguments{
 \item{in_data}{input path to data nifti file}
@@ -13,9 +19,9 @@ get_3dstats(in_data, in_dseg, in_lut = NULL, out_path, overwrite = FALSE)
 
 \item{in_lut}{input path to look up table}
 
-\item{out_path}{output path to save stats tsv file}
+\item{out_path}{optional output path to save stats tsv file (default: NULL)}
 
-\item{overwrite}{flag to overwrite (default: 0)}
+\item{overwrite}{logical flag to overwrite (default: FALSE)}
 }
 \value{
 A data.frame of regional 3D summary statistics; optionally writes it to \code{out_path}.
@@ -26,6 +32,7 @@ obtain summary metrics of data file from discrete segmentation. summary metrics 
 \seealso{
 Other neuroimaging helpers:
 \code{\link[=compare_brains]{compare_brains()}},
+\code{\link[=convert_lut_fs2bids]{convert_lut_fs2bids()}},
 \code{\link[=convet_lut_fs2bids]{convet_lut_fs2bids()}},
 \code{\link[=extract_brain_slice]{extract_brain_slice()}},
 \code{\link[=plot_brain]{plot_brain()}},

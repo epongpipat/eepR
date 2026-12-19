@@ -2,7 +2,7 @@
 #' @concept visualization
 #' @concept neuroimaging
 #' @family neuroimaging helpers
-#' @param df brain slice data (output of \code{plot_brain_slice()})
+#' @param df brain slice data (output of \code{extract_brain_slice()})
 #' @param title title of plot (default: NULL)
 #' @param fill_limits limits of the fill
 #' @param fill_low color of the lowest limit (default: black)
@@ -11,8 +11,9 @@
 #' @param fill_high color of the highest limit (default: white)
 #' @param legend_position position of the legend (default: NULL). can also be 'bottom'
 #' @param legend_title title of fill legend (default: NULL)
-#' @param slice_label_offset slice label offset (default: 0.25)
+#' @param slice_label_offset slice label offset (default: 0.1)
 #' @import ggplot2
+#' @importFrom glue glue
 #' @return ggplot2 figure of brain slice
 #' @export
 #'
@@ -33,12 +34,12 @@ plot_brain_slice <- function(df,
 ) {
 
   # checks
-  if (is.numeric(fill_limits) & length(fill_limits) == 2) {
+  if (is.numeric(fill_limits) && length(fill_limits) == 2L) {
     fill_limits <- fill_limits
-  } else if (fill_limits == 'min_max') {
+  } else if (is.character(fill_limits) && length(fill_limits) == 1L && identical(fill_limits, 'min_max')) {
     fill_limits <- c(attr(df, 'extra_info')$min, attr(df, 'extra_info')$max)
   } else {
-    stop(sprintf("invalid fill_limits (%s). fill_limits must be min_max or two numbers", fill_limits))
+    stop(sprintf("invalid fill_limits (%s). fill_limits must be 'min_max' or two numbers", paste(fill_limits, collapse = ", ")))
   }
 
   # main
@@ -52,8 +53,8 @@ plot_brain_slice <- function(df,
   }
   p <- p +
     annotate("text",
-             x = min(df$x) + slice_label_offset * sd(df$x),
-             y = max(df$y) - slice_label_offset * sd(df$y),
+             x = min(df$x) + slice_label_offset * stats::sd(df$x),
+             y = max(df$y) - slice_label_offset * stats::sd(df$y),
              label = glue("{attr(df, 'extra_info')$dir} = {attr(df, 'extra_info')$slice}"),
              hjust = 0,
              color = 'white') +

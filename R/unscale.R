@@ -1,26 +1,4 @@
 unscale <- function(x) {
-  X <- as.matrix(x)
-  if (is.null(attr(x,"scaled:center"))) {
-    M <- rep(0, ncol(X))
-  } else {
-    M <- attr(x,"scaled:center")
-  }
-
-  if (is.null(attr(x,"scaled:scale"))) {
-    S <- rep(1, ncol(X))
-  } else {
-    S <- attr(x,"scaled:scale")
-  }
-
-  Y <- NULL
-  for (j in 1:ncol(X)) {
-    Y <- cbind(Y, X[, j] * S[j] + M[j])
-  }
-  return(Y)
-}
-
-
-unscale <- function(x) {
   # 1. Extract attributes before they are lost
   M <- attr(x, "scaled:center")
   S <- attr(x, "scaled:scale")
@@ -41,35 +19,26 @@ unscale <- function(x) {
   # 5. Final Cleanup: Ensure attributes are NULL
   # Re-assigning to matrix strips extra attributes except dim/dimnames
   Y <- matrix(as.vector(Y), nrow = nrow(X), ncol = ncol(X))
-  colnames(Y) <- colnames(X)
+  dimnames(Y) <- dimnames(X)
 
   return(Y)
 }
 
-unscale(scale(carData::Salaries[, c(3)]))
-unscale(scale(carData::Salaries[, c(3, 4)]))
-x3 <- carData::Salaries[, c(3, 4)] |> dplyr::mutate(yrs.service = scale(yrs.service))
-unscale(x3)
-
 unscale_min_max <- function(x) {
-  X <- as.matrix(x)
-  if (is.null(attr(x,"scaled:min"))) {
-    min <- rep(0, ncol(X))
-  } else {
-    min <- attr(x,"scaled:min")
+  min_val <- attr(x, "scaled:min")
+  max_val <- attr(x, "scaled:max")
+
+  X <- data.matrix(x)
+  if (ncol(X) == 0L) {
+    return(X)
   }
 
-  if (is.null(attr(x,"scaled:max"))) {
-    max <- rep(0, ncol(X))
-  } else {
-    max <- attr(x,"scaled:max")
-  }
+  if (is.null(min_val)) min_val <- rep(0, ncol(X)) else min_val <- as.numeric(min_val)
+  if (is.null(max_val)) max_val <- rep(1, ncol(X)) else max_val <- as.numeric(max_val)
 
-  Y <- NULL
-  for (j in 1:ncol(X)) {
-    y <- X[, j] * (max[j] - min[j]) + min[j]
-    Y <- cbind(Y, y)
-  }
+  Y <- t(t(X) * (max_val - min_val) + min_val)
+  Y <- matrix(as.vector(Y), nrow = nrow(X), ncol = ncol(X))
+  dimnames(Y) <- dimnames(X)
   return(Y)
 }
 

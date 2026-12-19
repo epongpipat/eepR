@@ -12,40 +12,37 @@
 #' @export
 #' @examples
 #' lmer2apa(lmerTest::lmer(Reaction ~ 1 + Days + (1 + Days | Subject), lme4::sleepstudy), format = 'plain')
-#' @importFrom scales scientific
 #' @importFrom glue glue
-#' @importFrom effectsize t_to_eta2_adj
-#' @importFrom dplyr select
+#' @importFrom dplyr filter
 lmer2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html') {
 
   # checks
   valid_class <- c('lmerModLmerTest')
-  if (!as.character(attributes(m)$class) %in% valid_class) {
-    stop(glue("{invalid class ({as.character(attributes(m)$class)}. must be {paste0(valid_class, collapse = ', ')}"))
+  if (!inherits(m, valid_class)) {
+    stop(glue("invalid class ({paste(class(m), collapse = ', ')}). must be {paste(valid_class, collapse = ', ')}"))
   }
 
-  if (level <= 0 | level >= 1) {
+  if (!is.numeric(level) || length(level) != 1L || is.na(level) || level <= 0 || level >= 1) {
     stop(glue("invalid level ({level}). must be within > 0 and < 1"))
   }
 
   format_valid <- c('plain', 'html')
-  if (!format %in% format_valid) {
-    stop(glue("not a valid format ({format}). must be either: {paste0(format_valid, collapse = ', ')}"))
+  if (!is.character(format) || length(format) != 1L || !(format %in% format_valid)) {
+    stop(glue("not a valid format ({paste(format, collapse = ', ')}). must be either: {paste0(format_valid, collapse = ', ')}"))
   }
 
   model_tidy <- as.data.frame(tidy_es(m, ci = level))
   stat_str <- as.character()
 
-  if (terms != 'all') {
-    model_tidy <- model_tidy |>
-      filter(rh %in% terms)
+  if (!(length(terms) == 1L && identical(terms, 'all'))) {
+    model_tidy <- dplyr::filter(model_tidy, rh %in% terms)
   }
 
   if (nrow(model_tidy) == 0) {
     stop('there are no valid terms')
   }
 
-  for (i in 1:nrow(model_tidy)) {
+  for (i in seq_len(nrow(model_tidy))) {
     tmp <- list()
 
     tmp$b <- model_tidy[[i, 'b']]
@@ -56,8 +53,7 @@ lmer2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html'
       tmp$b_str <- glue("b = {tmp$b_formatted}")
     }
 
-
-    tmp$df <- broomExtra::glance(m)[['df.residual']]
+    tmp$df <- format_numeric(model_tidy[[i, 'df']], digits = digits, format = format)
     tmp$t <- model_tidy[[i, 't']]
     tmp$t_formatted <- format_numeric(tmp$t, digits = digits, format = format)
     if (format == 'html') {

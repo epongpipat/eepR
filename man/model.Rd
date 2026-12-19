@@ -27,7 +27,7 @@ model
 }
 \examples{
 x <- iris[, c("Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width")]
-y <- iris["Species"]
+y <- iris$Species
 model(x, y, pkg = "e1071", fun = "svm", args = list(kernel = "linear"))
 }
 \concept{model wrappers}

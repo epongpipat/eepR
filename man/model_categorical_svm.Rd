@@ -12,6 +12,8 @@ model_categorical_svm(x, y, kernel = "linear", ...)
 \item{y}{categorical outcome to predict}
 
 \item{kernel}{SVM kernel passed to \code{e1071::svm()}}
+
+\item{...}{additional arguments passed to \code{e1071::svm()}}
 }
 \value{
 Fitted SVM model from \code{e1071::svm()}.

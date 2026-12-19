@@ -1,37 +1,58 @@
-#' convet_lut_fs2bids
+#' convert_lut_fs2bids
 #' @concept neuroimaging
 #' @description converts look up table (LUT) from freesurfer-format (No., Label Name, R, G, B, A) to BIDS-format (index, name, color [hex], alpha)
 #' @family neuroimaging helpers
-#' @param lut input path to look up table in freesurfer format
+#' @param lut data.frame or input path to look up table in freesurfer format
 #' @param out_path output path to look up table in BIDS format (default: NULL)
-#' @param overwrite flag to overwrite (default: 0)
+#' @param overwrite logical flag to overwrite (default: FALSE)
 #'
 #' @return A data.frame with BIDS-style LUT columns; optionally writes it to \code{out_path}.
 #' @import dplyr
 #' @importFrom stringr str_to_lower
 #' @export
-convet_lut_fs2bids <- function(lut, out_path = NULL, overwrite = FALSE) {
+convert_lut_fs2bids <- function(lut, out_path = NULL, overwrite = FALSE) {
 
   # checks
-  if (!is.data.frame(lut) | !(is.character(lut) & file.exists(lut))) {
-    stop('lut must be a data.frame or a path to a look-up table in freesurfer format')
+  if (!is.data.frame(lut) && !(is.character(lut) && length(lut) == 1L && file.exists(lut))) {
+    stop('lut must be a data.frame or an existing path to a look-up table in freesurfer format')
   }
 
-  if (is.character(lut)) {
-    df <- read.table(in_path)
+  df <- if (is.character(lut)) utils::read.table(lut) else as.data.frame(lut)
+
+  if (ncol(df) < 5L) {
+    stop('lut must contain at least 5 columns (index, name, R, G, B)')
   }
 
-  df <- df |>
-    mutate(color = str_to_lower(rgb(V3, V4, V5, maxColorValue = 255))) |>
-    rename(index = V1,
-           name = V2) |>
-    mutate(alpha = 1) |>
-    dplyr::select(index, name, color, alpha)
-  df[1, 'alpha'] <- 0
-  if (safe_to_write(out_path, overwrite)) {
-    write.table(df, file = out_path, sep = "\t", row.names = FALSE, col.names = TRUE, quote = FALSE)
+  df <- data.frame(
+    index = df[[1]],
+    name = df[[2]],
+    color = str_to_lower(grDevices::rgb(df[[3]], df[[4]], df[[5]], maxColorValue = 255)),
+    alpha = 1,
+    stringsAsFactors = FALSE
+  )
+  df$alpha[df$index == 0] <- 0
+
+  if (!is.null(out_path) && safe_to_write(out_path, overwrite)) {
+    utils::write.table(df, file = out_path, sep = "\t", row.names = FALSE, col.names = TRUE, quote = FALSE)
     return(invisible(df))
   }
+
+  return(df)
+}
+
+#' convet_lut_fs2bids
+#' @description Deprecated alias for \code{convert_lut_fs2bids()}.
+#' @concept neuroimaging
+#' @family neuroimaging helpers
+#' @param lut data.frame or input path to look up table in freesurfer format
+#' @param out_path output path to look up table in BIDS format (default: NULL)
+#' @param overwrite logical flag to overwrite (default: FALSE)
+#' @return A data.frame with BIDS-style LUT columns; optionally writes it to \code{out_path}.
+#' @importFrom lifecycle deprecate_warn
+#' @export
+convet_lut_fs2bids <- function(lut, out_path = NULL, overwrite = FALSE) {
+  lifecycle::deprecate_warn("0.6.1", "convet_lut_fs2bids()", "convert_lut_fs2bids()")
+  convert_lut_fs2bids(lut = lut, out_path = out_path, overwrite = overwrite)
 }
 
 

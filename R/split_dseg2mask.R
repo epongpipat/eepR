@@ -14,7 +14,6 @@
 #' @importFrom stringr str_sub
 #' @importFrom stringr str_replace_all
 #' @importFrom stringr str_length
-#' @importFrom stringr str_replace
 #' @importFrom glue glue
 split_dseg2mask <- function(in_dseg, in_lut, out_prefix, overwrite = FALSE) {
 
@@ -33,20 +32,23 @@ split_dseg2mask <- function(in_dseg, in_lut, out_prefix, overwrite = FALSE) {
   data <- readNifti(in_paths[["dseg"]])
 
   values <- sort(unique(as.numeric(data)))
-  values <- values[values != 0]
+  values <- values[!is.na(values) & values != 0]
 
   files <- lapply(values, function(x) {
     data_temp <- data
-    data_temp[data_temp != x] <- 0
+    data_temp[is.na(data_temp) | data_temp != x] <- 0
     data_temp[data_temp == x] <- 1
     idx <- which(df_lut$index == x)
-    label <- df_lut[idx, "name"]
+    if (length(idx) != 1L) {
+      stop(glue("expected exactly 1 LUT entry for index {x}, found {length(idx)}"))
+    }
+    label <- as.character(df_lut[["name"]][idx])
     label <- str_replace_all(label, "_", "-")
-    if (str_sub(label, 1, 1) == "x" && !is.na(as.numeric(str_sub(label, 2, 2)))) {
+    if (grepl("^x[0-9]", label)) {
       label <- str_sub(label, 2, str_length(label))
     }
     out_path <- glue("{out_prefix}label-{label}_mask.nii.gz")
-    if (save_to_write(out_path, overwrite)) {
+    if (safe_to_write(out_path, overwrite)) {
       writeNifti(data_temp, out_path)
     }
   })

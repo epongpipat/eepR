@@ -13,7 +13,8 @@
 #' mkdir_if_dne(out_dir)
 #' dir.exists(out_dir)
 mkdir_if_dne <- function(dir, recursive = TRUE) {
-  if(!dir.exists(dir)) {
+  if (!dir.exists(dir)) {
     dir.create(dir, recursive = recursive)
   }
+  invisible(NULL)
 }

@@ -5,29 +5,43 @@
 #'
 #' @return A data.frame with multicollinearity diagnostics for each model term.
 #' @import dplyr
-#' @importFrom broom glance
+#' @importFrom tibble rownames_to_column
 #' @export
 #' @examples get_lm_multicollinearity(lm(salary ~ yrs.since.phd + yrs.service, carData::Salaries))
 get_lm_multicollinearity <- function(model) {
-  X <- model.matrix(model)
-  tolerance <- list()
-  vif <- list()
-  for (i in 2:ncol(X)) {
-    tmp <- list()
-    tmp$x <- colnames(X)[-c(1, i)]
-    tmp$y <- colnames(X)[i]
-    tmp$formula <- glue("{tmp$y} ~ {paste0(tmp$x, collapse = '+')}")
-    print(tmp$formula)
-    tmp$model <- lm(eval(as.formula(tmp$formula)), model$model)
-    tolerance[tmp$y] <- as.numeric(1 - glance(tmp$model)[['r.squared']])
-    vif[tmp$y] <- as.numeric(1 / tolerance[[tmp$y]])
+  X <- stats::model.matrix(model)
+  int_col <- which(colnames(X) == "(Intercept)")
+  has_intercept <- length(int_col) > 0L
+  pred_cols <- setdiff(seq_len(ncol(X)), int_col)
+
+  if (length(pred_cols) < 2L) {
+    stop("model must contain at least 2 predictors (excluding the intercept) to assess multicollinearity")
   }
 
-  df_multicollinearity <- cbind(tolerance, vif) %>%
-    as.data.frame() %>%
-    rownames_to_column("term") %>%
-    mutate(tolerance = as.numeric(tolerance),
-           vif = as.numeric(vif))
+  tolerance <- numeric(length(pred_cols))
+  vif <- numeric(length(pred_cols))
+  names(tolerance) <- colnames(X)[pred_cols]
+  names(vif) <- colnames(X)[pred_cols]
+
+  for (k in seq_along(pred_cols)) {
+    i <- pred_cols[k]
+    y_i <- X[, i]
+    X_other <- X[, -i, drop = FALSE]
+    fit_i <- stats::lm.fit(X_other, y_i)
+    sst <- if (has_intercept) sum((y_i - mean(y_i))^2) else sum(y_i^2)
+    sse <- sum(fit_i$residuals^2)
+    r2 <- if (sst == 0) 1 else 1 - sse / sst
+    tol_k <- max(0, 1 - r2)
+    tolerance[k] <- tol_k
+    vif[k] <- if (tol_k == 0) Inf else 1 / tol_k
+  }
+
+  df_multicollinearity <- data.frame(
+    term = names(tolerance),
+    tolerance = unname(tolerance),
+    vif = unname(vif),
+    stringsAsFactors = FALSE
+  )
 
   return(df_multicollinearity)
 }

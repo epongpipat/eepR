@@ -7,9 +7,9 @@
 models2coefs(models, attribute = "extra_info")
 }
 \arguments{
-\item{attribute}{name of attribute list to turn in columns (default: 'extra_info')}
+\item{models}{a single model or a list of models}
 
-\item{model}{a single model or a list of models}
+\item{attribute}{name of attribute list to turn in columns (default: 'extra_info')}
 }
 \value{
 data.frame of extra_info of model attributes, renamed tidy, and effect size

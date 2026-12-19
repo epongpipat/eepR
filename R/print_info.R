@@ -3,15 +3,17 @@
 #'
 #' @return time
 #' @export
+#' @importFrom glue glue
 #'
 #' @examples
 #' start_time <- print_header()
 print_header <- function() {
   start_datetime <- Sys.time()
+  sys_info <- Sys.info()
   cat('\n')
   cat(glue("date:\t\t{start_datetime}"), "\n")
-  cat(glue("hostname:\t{system('echo ${HOSTNAME}', intern = TRUE)}"), '\n')
-  cat(glue("user:\t\t{system('echo ${USER}', intern = TRUE)}"), '\n\n')
+  cat(glue("hostname:\t{sys_info[['nodename']]}"), '\n')
+  cat(glue("user:\t\t{sys_info[['user']]}"), '\n\n')
   return(start_datetime)
 }
 
@@ -22,16 +24,18 @@ print_header <- function() {
 #'
 #' @return Invisibly returns \code{NULL}; prints elapsed time.
 #' @export
+#' @importFrom glue glue
 #'
 #' @examples
 #' start_time <- Sys.time()
 #' print_footer(start_time)
 print_footer <- function(start_datetime) {
   end_datetime <- Sys.time()
+  sys_info <- Sys.info()
   cat("\n")
-  cat(glue("date:\t\t{Sys.time()}"), '\n')
-  cat(glue("hostname:\t{system('echo ${HOSTNAME}', intern = TRUE)}"), '\n')
-  cat(glue("user:\t\t{system('echo ${USER}', intern = TRUE)}"), '\n')
+  cat(glue("date:\t\t{end_datetime}"), '\n')
+  cat(glue("hostname:\t{sys_info[['nodename']]}"), '\n')
+  cat(glue("user:\t\t{sys_info[['user']]}"), '\n')
   duration <- end_datetime - start_datetime
   duration <- as.numeric(duration, units = "secs")
   days <- floor(duration / 86400)
@@ -40,7 +44,8 @@ print_footer <- function(start_datetime) {
   duration <- duration %% 3600
   minutes <- floor(duration / 60)
   seconds <- duration %% 60
-  cat(glue("duration:\t{sprintf('%02d:%02d:%02d:%02.3f', days, hours, minutes, seconds)}"), '\n\n')
+  cat(glue("duration:\t{sprintf('%02d:%02d:%02d:%06.3f', days, hours, minutes, seconds)}"), '\n\n')
+  invisible(NULL)
 }
 
 #' error_msg
@@ -48,8 +53,9 @@ print_footer <- function(start_datetime) {
 #'
 #' @param msg error message to print
 #'
-#' @return Invisibly returns \code{NULL}; prints a formatted error message.
+#' @return Does not return; signals an error with a formatted message.
 #' @importFrom crayon red
+#' @importFrom glue glue
 #' @export
 #'
 #' @examples
@@ -63,8 +69,9 @@ error_msg <- function(msg) {
 #'
 #' @param msg warning message to print
 #'
-#' @return Invisibly returns \code{NULL}; prints a formatted warning message.
+#' @return Invisibly returns the warning message string after signaling a warning.
 #' @importFrom crayon yellow
+#' @importFrom glue glue
 #' @export
 #'
 #' @examples
@@ -79,12 +86,14 @@ warning_msg <- function(msg) {
 #' @param msg info message to print
 #'
 #' @return Invisibly returns \code{NULL}; prints a formatted info message.
+#' @importFrom glue glue
 #' @export
 #'
 #' @examples
 #' info_msg("example info")
 info_msg <- function(msg) {
   cat(glue("{.console_msg_datetime()} [INFO]\t{msg}"), '\n')
+  invisible(NULL)
 }
 
 .console_msg_datetime <- function() {

@@ -35,6 +35,8 @@
 
 \item{slope.symbol}{Character vector specifying the symbol to represent the slope in the y-axis label: \code{"b"} (italicized b, default), \code{"beta"} (italicized Greek beta), \code{"bhat"} (italicized b with a hat), or \code{"betahat"} (Greek beta with a hat).}
 
+\item{font_size_max}{Numeric maximum font size in points for plot text. Default is \code{7}.}
+
 \item{x_digits}{Integer specifying the number of decimal places for rounding the x-axis tick labels. Default is \code{NULL} (no rounding).}
 
 \item{y_digits}{Integer specifying the number of decimal places for rounding the y-axis tick labels. Default is \code{NULL} (no rounding).}

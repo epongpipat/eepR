@@ -27,19 +27,20 @@
 #' model2apa(glht_obj, test = 't', format = 'plain')
 model2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html', test = c('t', 'F')) {
   test <- match.arg(test)
-  class <- as.character(attr(m, 'class'))
   valid_classes <- c('htest', 'lm', 'lmerModLmerTest', 'glht', 'summary.glht')
-  if (!any(class %in% valid_classes)) {
-    stop(sprintf('not a valid class (%s). class must be one of: %s', paste(class, collapse = ", "), paste(valid_classes, collapse = ", ")))
-  }
 
-  if (any(class %in% c('htest'))) {
+  if (inherits(m, 'htest')) {
+    if (is.null(m$method) || !grepl("correlation", m$method, ignore.case = TRUE)) {
+      stop(sprintf("htest method '%s' is not supported by model2apa(); only correlation tests from cor.test() are supported", paste(m$method, collapse = " ")))
+    }
     return(cor2apa(m, level = level, digits = digits, format = format))
-  } else if (any(class %in% c('lm'))) {
+  } else if (inherits(m, 'lm') && !inherits(m, 'glm')) {
     return(lm2apa(m, terms = terms, level = level, digits = digits, format = format))
-  } else if (any(class %in% c('lmerModLmerTest'))) {
+  } else if (inherits(m, 'lmerModLmerTest')) {
     return(lmer2apa(m, terms = terms, level = level, digits = digits, format = format))
-  } else if (any(class %in% c('glht', 'summary.glht'))) {
+  } else if (inherits(m, c('glht', 'summary.glht'))) {
     return(glht2apa(m, terms = terms, level = level, digits = digits, format = format, test = test))
+  } else {
+    stop(sprintf('not a valid class (%s). class must be one of: %s', paste(class(m), collapse = ", "), paste(valid_classes, collapse = ", ")))
   }
 }

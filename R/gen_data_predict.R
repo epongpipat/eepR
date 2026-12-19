@@ -11,6 +11,9 @@
 #'   - Special list with "all": list(all = c(continuous = "sd", factor = "real")).
 #' @param covariates Value, summary function, or named list of specific values 
 #'   to hold unspecified covariates constant. Default is 0.
+#' @param collapse_numeric_x Logical. If \code{FALSE} (default), numeric focal predictors
+#'   not specified in \code{m} vary across their sorted unique observed values. If \code{TRUE},
+#'   they are held constant at the \code{covariates} value (used internally by \code{gen_contrast_ss()}).
 
 #' @return A data.frame grid ready for stats::predict().
 #' @examples
@@ -18,7 +21,7 @@
 #' gen_data_predict(fit, x = "yrs.since.phd", m = list(yrs.service = "sd"))
 #' gen_data_predict(fit, x = "yrs.since.phd", m = list(yrs.service = c(10, 20)))
 #' @export
-gen_data_predict <- function(model, x, m = NULL, covariates = 0) {
+gen_data_predict <- function(model, x, m = NULL, covariates = 0, collapse_numeric_x = FALSE) {
   
   # 0. Parse 'covariates' syntax safely
   if (!is.list(covariates) && !is.null(names(covariates)) && any(names(covariates) != "")) {
@@ -41,9 +44,9 @@ gen_data_predict <- function(model, x, m = NULL, covariates = 0) {
   for (f_var in x) {
     val <- raw_df[[f_var]]
     if (is.factor(val) || is.character(val)) {
-      grid_list[[f_var]] <- if (is.factor(val)) levels(val) else unique(val)
-    } else if (f_var %in% names(m)) {
-      grid_list[[f_var]] <- unique(val)
+      grid_list[[f_var]] <- if (is.factor(val)) levels(val) else sort(unique(val))
+    } else if (!isTRUE(collapse_numeric_x) && !(f_var %in% names(m))) {
+      grid_list[[f_var]] <- sort(unique(val))
     }
   }
   
@@ -53,7 +56,7 @@ gen_data_predict <- function(model, x, m = NULL, covariates = 0) {
       stop("Error: 'm' must be a named list or NULL.")
     }
     
-    # 2.1 Expand 'all' spec if present
+    # 2.1 Expand 'all' spec if present (preserving explicit overrides)
     if ("all" %in% names(m)) {
       all_spec <- m[["all"]]
       if (is.null(names(all_spec))) {
@@ -68,7 +71,8 @@ gen_data_predict <- function(model, x, m = NULL, covariates = 0) {
       cont_val <- all_spec[["continuous"]]
       cat_val <- all_spec[[cat_key]]
       
-      mod_vars <- setdiff(all_preds, x)
+      explicit_mods <- setdiff(names(m), "all")
+      mod_vars <- setdiff(all_preds, c(x, explicit_mods))
       for (mv in mod_vars) {
         val <- raw_df[[mv]]
         if (is.numeric(val)) {
@@ -79,6 +83,13 @@ gen_data_predict <- function(model, x, m = NULL, covariates = 0) {
       }
       m[["all"]] <- NULL
     }
+
+    # Validate moderator names against model predictors
+    invalid_m <- setdiff(names(m), all_preds)
+    if (length(invalid_m) > 0) {
+      stop(sprintf("Error: Moderator(s) [%s] not found in the model.",
+                   paste(invalid_m, collapse = ", ")))
+    }
     
     # 2.2 Process each moderator variable in the list
     for (mod_name in names(m)) {
@@ -86,16 +97,16 @@ gen_data_predict <- function(model, x, m = NULL, covariates = 0) {
       if (is.character(val_spec) && length(val_spec) == 1 && val_spec == "sd") {
         val <- raw_df[[mod_name]]
         if (!is.numeric(val)) {
-          valid_opts <- if (is.factor(val)) levels(val) else unique(val)
+          valid_opts <- if (is.factor(val)) levels(val) else sort(unique(val))
           stop(sprintf("Error: 'sd' specification is only valid for numeric variables. Variable '%s' is a %s. For categorical variables, please specify 'real' or a character vector of specific levels. Valid levels are: [%s].",
                        mod_name, class(val)[1], paste(valid_opts, collapse = ", ")))
         }
         m_mean <- mean(val, na.rm = TRUE)
-        m_sd   <- sd(val, na.rm = TRUE)
+        m_sd   <- stats::sd(val, na.rm = TRUE)
         grid_list[[mod_name]] <- c("-1SD" = m_mean - m_sd, "Mean" = m_mean, "+1SD" = m_mean + m_sd)
       } else if (is.character(val_spec) && length(val_spec) == 1 && val_spec == "real") {
         val <- raw_df[[mod_name]]
-        grid_list[[mod_name]] <- if (is.factor(val)) levels(val) else unique(val)
+        grid_list[[mod_name]] <- if (is.factor(val)) levels(val) else if (is.character(val)) sort(unique(val)) else unique(val)
       } else {
         orig_val <- raw_df[[mod_name]]
         if (is.factor(orig_val)) {
@@ -112,7 +123,7 @@ gen_data_predict <- function(model, x, m = NULL, covariates = 0) {
             stop(sprintf("Error: Invalid value(s) [%s] specified for character variable '%s'. Valid values are: [%s].",
                          paste(invalid_levels, collapse = ", "),
                          mod_name,
-                         paste(unique(orig_val), collapse = ", ")))
+                         paste(sort(unique(orig_val)), collapse = ", ")))
           }
         }
         grid_list[[mod_name]] <- val_spec
@@ -128,10 +139,10 @@ gen_data_predict <- function(model, x, m = NULL, covariates = 0) {
     is_zero <- FALSE
     is_custom_contrast <- FALSE
     
-    if (is.list(covariates) && !is.null(names(covariates))) {
-      matching_names <- names(covariates)[sapply(names(covariates), function(cn) {
-        cn != r_var && grepl(paste0("^", gsub(".", "\\.", r_var, fixed = TRUE)), cn)
-      })]
+    if (!is.numeric(val) && is.list(covariates) && !is.null(names(covariates))) {
+      matching_names <- names(covariates)[vapply(names(covariates), function(cn) {
+        cn != r_var && !(cn %in% all_preds) && startsWith(cn, r_var)
+      }, logical(1L))]
       if (length(matching_names) > 0) {
         is_custom_contrast <- TRUE
       }
@@ -170,7 +181,7 @@ gen_data_predict <- function(model, x, m = NULL, covariates = 0) {
             stop(sprintf("Error: Invalid value(s) [%s] specified for character variable '%s'. Valid values are: [%s].",
                          paste(invalid_levels, collapse = ", "),
                          r_var,
-                         paste(unique(val), collapse = ", ")))
+                         paste(sort(unique(val)), collapse = ", ")))
           }
         }
         grid_list[[r_var]] <- val_spec
@@ -196,7 +207,7 @@ gen_data_predict <- function(model, x, m = NULL, covariates = 0) {
     if (is.factor(orig_val)) {
       pred_grid[[var_name]] <- factor(pred_grid[[var_name]], levels = levels(orig_val))
     } else if (is.character(orig_val)) {
-      pred_grid[[var_name]] <- factor(pred_grid[[var_name]], levels = unique(orig_val))
+      pred_grid[[var_name]] <- factor(pred_grid[[var_name]], levels = sort(unique(orig_val)))
     }
   }
   

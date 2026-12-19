@@ -7,17 +7,17 @@
 r_sq_to_adj_r_sq(r_sq, n, n_p)
 }
 \arguments{
-\item{r_sq}{r-squared ($R^2$) value}
+\item{r_sq}{r-squared (\eqn{R^2}) value}
 
 \item{n}{number of subjects/rows}
 
-\item{n_p}{number of parameters}
+\item{n_p}{total number of model parameters (including the intercept, i.e., \eqn{p + 1})}
 }
 \value{
-adjusted r-squared ($R^2_{Adj.}$) value
+adjusted r-squared (\eqn{R^2_{Adj.}}) value
 }
 \description{
-Convert r-squared ($R^2$) to adjusted r-squared ($R^2_{Adj.}$).
+Convert r-squared (\eqn{R^2}) to adjusted r-squared (\eqn{R^2_{Adj.}}).
 }
 \examples{
 r_sq_to_adj_r_sq(.5, 100, 5)

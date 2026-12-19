@@ -10,7 +10,7 @@ pmcid2pdf(pmcid)
 \item{pmcid}{PubMed Central identifier}
 }
 \value{
-Downloaded PDF response/content from PubMed Central.
+Character URL to the PDF on PubMed Central, or \code{NA_character_} if unavailable.
 }
 \description{
 pmcid2pdf

@@ -13,7 +13,7 @@
 #'
 #' @examples
 #' x <- iris[, c("Sepal.Length", "Sepal.Width", "Petal.Length", "Petal.Width")]
-#' y <- iris["Species"]
+#' y <- iris$Species
 #' model(x, y, pkg = "e1071", fun = "svm", args = list(kernel = "linear"))
 model <- function(x, y, pkg, fun, args = NULL, id = NULL) {
 
@@ -26,13 +26,21 @@ model <- function(x, y, pkg, fun, args = NULL, id = NULL) {
   }
 
   if (!is.null(id)) {
-    x <- x[, -id]
-    y <- y[, -id]
+    drop_col <- function(obj, id) {
+      if (is.null(dim(obj))) return(obj)
+      if (is.character(id)) {
+        obj[, setdiff(colnames(obj), id), drop = FALSE]
+      } else {
+        obj[, -id, drop = FALSE]
+      }
+    }
+    x <- drop_col(x, id)
+    y <- drop_col(y, id)
   }
 
   args$x <- x
   args$y <- y
-  fun_name <- glue("{pkg}::{fun}")
-  do.call(eval(parse(text = fun_name)), args)
+  fn <- getExportedValue(pkg, fun)
+  do.call(fn, args)
 
 }

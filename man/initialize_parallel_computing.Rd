@@ -9,6 +9,9 @@ initialize_parallel_computing(save = 1)
 \arguments{
 \item{save}{number of cores to save/exclude from parallel computing (default: 1)}
 }
+\value{
+Invisibly returns the created \code{parallel} cluster object (stop with \code{parallel::stopCluster()}).
+}
 \description{
 initialize parallel computing for different types of parallel computing
 }

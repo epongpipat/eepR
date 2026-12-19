@@ -62,7 +62,10 @@ gen_contrast_ss <- function(model, x, m = NULL, covariates = 0, digits = 4) {
     matched_term <- raw_x
   } else {
     if (x %in% raw_vars) {
-      candidates <- predictor_terms[sapply(predictor_terms, function(t) grepl(x, t, fixed = TRUE))]
+      candidates <- predictor_terms[vapply(predictor_terms, function(t) {
+        vars_in_t <- tryCatch(all.vars(parse(text = t)), error = function(e) character(0))
+        x %in% vars_in_t
+      }, logical(1L))]
       if (length(candidates) > 0) {
         matched_term <- candidates[which.min(nchar(candidates))]
       } else {
@@ -175,7 +178,7 @@ gen_contrast_ss <- function(model, x, m = NULL, covariates = 0, digits = 4) {
   }
   
   # 2. Build prediction data grid across moderator levels
-  pred_grid <- gen_data_predict(model, x = raw_x, m = m, covariates = covariates)
+  pred_grid <- gen_data_predict(model, x = raw_x, m = m, covariates = covariates, collapse_numeric_x = TRUE)
   
   # 3. Extract fixed-effect parameter names
   if (inherits(model, c("merMod", "lmerModLmerTest"))) { 
@@ -188,7 +191,7 @@ gen_contrast_ss <- function(model, x, m = NULL, covariates = 0, digits = 4) {
   
   is_x_factor <- !is.numeric(raw_df[[raw_x]])
   
-  # 4. Compute design matrix X
+  # 4. Compute design matrix X via unified helper (used for both X and X_shift)
   model_contrasts <- tryCatch({
     attr(stats::model.matrix(model), "contrasts")
   }, error = function(e) {
@@ -202,120 +205,128 @@ gen_contrast_ss <- function(model, x, m = NULL, covariates = 0, digits = 4) {
     }
   }
   
-  terms_no_resp <- stats::delete.response(stats::terms(model))
-  env <- environment(terms_no_resp)
+  terms_obj_full <- stats::terms(model)
+  terms_no_resp <- stats::delete.response(terms_obj_full)
   scale_params <- attr(pred_grid, "scale_params")
-  
-  if (!is.null(scale_params) && length(scale_params) > 0) {
-    # Save original scale function if it existed
-    had_scale <- "scale" %in% names(env)
-    orig_scale <- if (had_scale) env$scale else NULL
-    
-    env$scale <- function(x, center = TRUE, scale = TRUE) {
-      var_name <- deparse(substitute(x))
-      var_name <- trimws(var_name)
-      if (var_name %in% names(scale_params)) {
-        params <- scale_params[[var_name]]
-        tgt_center <- if (is.null(params$center)) FALSE else params$center
-        tgt_scale  <- if (is.null(params$scale)) FALSE else params$scale
-        base::scale(x, center = tgt_center, scale = tgt_scale)
-      } else {
-        base::scale(x, center = center, scale = scale)
-      }
-    }
-    
-    X <- stats::model.matrix(terms_no_resp, data = pred_grid, contrasts.arg = model_contrasts)
-    
-    if (had_scale) {
-      env$scale <- orig_scale
-    } else {
-      rm("scale", envir = env)
-    }
-  } else {
-    X <- stats::model.matrix(terms_no_resp, data = pred_grid, contrasts.arg = model_contrasts)
-  }
-  
-  # Set columns in X corresponding to zero_factors to 0
   zero_factors <- attr(pred_grid, "zero_factors")
-  if (!is.null(zero_factors) && length(zero_factors) > 0) {
-    for (zf in zero_factors) {
-      zf_escaped <- zf
-      for (char in c(".", "\\", "+", "*", "?", "^", "$", "(", ")", "[", "]", "{", "}", "|", "-")) {
-        zf_escaped <- gsub(char, paste0("\\", char), zf_escaped, fixed = TRUE)
-      }
-      pattern <- paste0("(^|:)", zf_escaped, "([0-9]+)?(:|$)")
-      cols_to_zero <- grep(pattern, colnames(X))
-      if (length(cols_to_zero) > 0) {
-        X[, cols_to_zero] <- 0
-      }
+
+  escape_regex <- function(s) {
+    for (char in c("\\", ".", "+", "*", "?", "^", "$", "(", ")", "[", "]", "{", "}", "|", "-")) {
+      s <- gsub(char, paste0("\\", char), s, fixed = TRUE)
     }
+    s
   }
-  
-  # Overwrite custom contrast columns in X directly if specified in covariates
-  if (!is.null(covariates) && (is.list(covariates) || (is.vector(covariates) && !is.null(names(covariates))))) {
-    if (is.vector(covariates) && !is.list(covariates) && !is.null(names(covariates))) {
-      covariates_list <- as.list(covariates)
-    } else {
-      covariates_list <- covariates
+
+  overwrite_contrast_column <- function(X_mat, col, V) {
+    if (col %in% colnames(X_mat)) {
+      X_mat[, col] <- V
     }
+    col_escaped <- escape_regex(col)
+    pattern <- paste0("(^|:)", col_escaped, "(:|$)")
+    inter_cols <- grep(pattern, colnames(X_mat), value = TRUE)
+    inter_cols <- setdiff(inter_cols, col)
     
-    cov_names <- names(covariates_list)
-    if (!is.null(cov_names)) {
-      overwrite_contrast_column <- function(X_mat, col, V) {
-        if (col %in% colnames(X_mat)) {
-          X_mat[, col] <- V
-        }
-        col_escaped <- col
-        for (char in c(".", "\\", "+", "*", "?", "^", "$", "(", ")", "[", "]", "{", "}", "|", "-")) {
-          col_escaped <- gsub(char, paste0("\\", char), col_escaped, fixed = TRUE)
-        }
-        pattern <- paste0("(^|:)", col_escaped, "(:|$)")
-        inter_cols <- grep(pattern, colnames(X_mat), value = TRUE)
-        inter_cols <- setdiff(inter_cols, col)
-        
-        for (icol in inter_cols) {
-          parts <- strsplit(icol, ":")[[1]]
-          other_parts <- setdiff(parts, col)
-          other_col <- paste(other_parts, collapse = ":")
-          if (other_col %in% colnames(X_mat)) {
-            X_mat[, icol] <- X_mat[, other_col] * V
-          } else {
-            match_found <- FALSE
-            for (candidate in colnames(X_mat)) {
-              cp <- strsplit(candidate, ":")[[1]]
-              if (length(cp) == length(other_parts) && all(cp %in% other_parts) && all(other_parts %in% cp)) {
-                X_mat[, icol] <- X_mat[, candidate] * V
-                match_found <- TRUE
-                break
-              }
-            }
-            if (!match_found) {
-              val <- rep(1, nrow(X_mat))
-              for (op in other_parts) {
-                if (op %in% colnames(X_mat)) {
-                  val <- val * X_mat[, op]
-                }
-              }
-              X_mat[, icol] <- val * V
-            }
+    for (icol in inter_cols) {
+      parts <- strsplit(icol, ":")[[1]]
+      other_parts <- setdiff(parts, col)
+      other_col <- paste(other_parts, collapse = ":")
+      if (other_col %in% colnames(X_mat)) {
+        X_mat[, icol] <- X_mat[, other_col] * V
+      } else {
+        match_found <- FALSE
+        for (candidate in colnames(X_mat)) {
+          cp <- strsplit(candidate, ":")[[1]]
+          if (length(cp) == length(other_parts) && all(cp %in% other_parts) && all(other_parts %in% cp)) {
+            X_mat[, icol] <- X_mat[, candidate] * V
+            match_found <- TRUE
+            break
           }
         }
-        return(X_mat)
-      }
-      
-      for (i in seq_along(cov_names)) {
-        col <- cov_names[i]
-        if (col %in% colnames(X)) {
-          V <- as.numeric(covariates_list[[i]])
-          X <- overwrite_contrast_column(X, col, V)
+        if (!match_found) {
+          val <- rep(1, nrow(X_mat))
+          for (op in other_parts) {
+            if (op %in% colnames(X_mat)) {
+              val <- val * X_mat[, op]
+            }
+          }
+          X_mat[, icol] <- val * V
         }
       }
     }
+    return(X_mat)
   }
+
+  covariates_named <- NULL
+  if (!is.null(covariates) && (is.list(covariates) || (is.vector(covariates) && !is.null(names(covariates))))) {
+    covariates_named <- if (is.list(covariates)) covariates else as.list(covariates)
+  }
+
+  build_design_matrix <- function(grid_df) {
+    terms_eval <- terms_no_resp
+    if (!is.null(scale_params) && length(scale_params) > 0) {
+      scale_env <- new.env(parent = environment(terms_no_resp))
+      scale_env$scale <- function(x, center = TRUE, scale = TRUE) {
+        var_name <- trimws(deparse1(substitute(x)))
+        if (var_name %in% names(scale_params)) {
+          params <- scale_params[[var_name]]
+          tgt_center <- if (is.null(params$center)) FALSE else params$center
+          tgt_scale  <- if (is.null(params$scale)) FALSE else params$scale
+          base::scale(x, center = tgt_center, scale = tgt_scale)
+        } else {
+          base::scale(x, center = center, scale = scale)
+        }
+      }
+      environment(terms_eval) <- scale_env
+    }
+
+    X_mat <- stats::model.matrix(terms_eval, data = grid_df, contrasts.arg = model_contrasts)
+
+    # Zero all columns belonging to terms involving any factor in zero_factors
+    if (!is.null(zero_factors) && length(zero_factors) > 0) {
+      assign_idx <- attr(X_mat, "assign")
+      t_labels <- attr(terms_eval, "term.labels")
+      f_mat <- attr(terms_eval, "factors")
+      for (zf in zero_factors) {
+        cols_to_zero <- integer(0)
+        if (!is.null(assign_idx) && !is.null(f_mat) && length(t_labels) > 0) {
+          zf_rows <- rownames(f_mat)[vapply(rownames(f_mat), function(rn) {
+            rn == zf || zf %in% tryCatch(all.vars(parse(text = rn)), error = function(e) character(0))
+          }, logical(1L))]
+          if (length(zf_rows) > 0) {
+            zf_terms <- which(colSums(f_mat[zf_rows, , drop = FALSE] > 0) > 0)
+            cols_to_zero <- which(assign_idx %in% zf_terms)
+          }
+        }
+        if (length(cols_to_zero) == 0) {
+          zf_escaped <- escape_regex(zf)
+          pattern <- paste0("(^|:)", zf_escaped, "([^:]*)?(:|$)")
+          cols_to_zero <- grep(pattern, colnames(X_mat))
+        }
+        if (length(cols_to_zero) > 0) {
+          X_mat[, cols_to_zero] <- 0
+        }
+      }
+    }
+
+    # Overwrite custom contrast columns specified directly in covariates
+    if (!is.null(covariates_named) && !is.null(names(covariates_named))) {
+      for (i in seq_along(covariates_named)) {
+        col <- names(covariates_named)[i]
+        if (nzchar(col) && col %in% colnames(X_mat)) {
+          V <- as.numeric(covariates_named[[i]])
+          X_mat <- overwrite_contrast_column(X_mat, col, V)
+        }
+      }
+    }
+
+    return(X_mat)
+  }
+
+  X <- build_design_matrix(pred_grid)
   
   if (is_x_factor) {
     # Categorical focal predictor contrast logic
-    levels_x <- if (is.factor(raw_df[[raw_x]])) levels(raw_df[[raw_x]]) else unique(raw_df[[raw_x]])
+    levels_x <- if (is.factor(raw_df[[raw_x]])) levels(raw_df[[raw_x]]) else sort(unique(raw_df[[raw_x]]))
     ref_level <- levels_x[1]
     comp_levels <- levels_x
     
@@ -369,7 +380,7 @@ gen_contrast_ss <- function(model, x, m = NULL, covariates = 0, digits = 4) {
     term_labels <- attr(terms_obj, "term.labels")
     factors <- attr(terms_obj, "factors")
     
-    if (matched_term %in% term_labels && matched_term %in% rownames(factors)) {
+    if (!is_moderated_by_self && matched_term %in% term_labels && matched_term %in% rownames(factors)) {
       slope_mat <- matrix(0, nrow = nrow(X), ncol = ncol(X))
       colnames(slope_mat) <- colnames(X)
       assign_indices <- attr(X, "assign")
@@ -422,38 +433,9 @@ gen_contrast_ss <- function(model, x, m = NULL, covariates = 0, digits = 4) {
     if (!analytical_success) {
       # Fallback to Continuous focal predictor numeric derivative logic
       h <- 1e-5
-      
-      if (!is.null(scale_params) && length(scale_params) > 0) {
-        had_scale <- "scale" %in% names(env)
-        orig_scale <- if (had_scale) env$scale else NULL
-        
-        env$scale <- function(x, center = TRUE, scale = TRUE) {
-          var_name <- deparse(substitute(x))
-          var_name <- trimws(var_name)
-          if (var_name %in% names(scale_params)) {
-            params <- scale_params[[var_name]]
-            tgt_center <- if (is.null(params$center)) FALSE else params$center
-            tgt_scale  <- if (is.null(params$scale)) FALSE else params$scale
-            base::scale(x, center = tgt_center, scale = tgt_scale)
-          } else {
-            base::scale(x, center = center, scale = scale)
-          }
-        }
-        
-        pred_grid_shift <- pred_grid
-        pred_grid_shift[[raw_x]] <- pred_grid_shift[[raw_x]] + h
-        X_shift <- stats::model.matrix(terms_no_resp, data = pred_grid_shift, contrasts.arg = model_contrasts)
-        
-        if (had_scale) {
-          env$scale <- orig_scale
-        } else {
-          rm("scale", envir = env)
-        }
-      } else {
-        pred_grid_shift <- pred_grid
-        pred_grid_shift[[raw_x]] <- pred_grid_shift[[raw_x]] + h
-        X_shift <- stats::model.matrix(terms_no_resp, data = pred_grid_shift, contrasts.arg = model_contrasts)
-      }
+      pred_grid_shift <- pred_grid
+      pred_grid_shift[[raw_x]] <- pred_grid_shift[[raw_x]] + h
+      X_shift <- build_design_matrix(pred_grid_shift)
       
       slope_mat <- (X_shift - X) / h
       slope_grid <- pred_grid

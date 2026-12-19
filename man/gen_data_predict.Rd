@@ -4,7 +4,13 @@
 \alias{gen_data_predict}
 \title{Create Data Grid for Model Predictions}
 \usage{
-gen_data_predict(model, x, m = NULL, covariates = 0)
+gen_data_predict(
+  model,
+  x,
+  m = NULL,
+  covariates = 0,
+  collapse_numeric_x = FALSE
+)
 }
 \arguments{
 \item{model}{A fitted model object (lm, glm, lmer, lmerTest, etc.).}
@@ -20,6 +26,10 @@ gen_data_predict(model, x, m = NULL, covariates = 0)
 
 \item{covariates}{Value, summary function, or named list of specific values
 to hold unspecified covariates constant. Default is 0.}
+
+\item{collapse_numeric_x}{Logical. If \code{FALSE} (default), numeric focal predictors
+not specified in \code{m} vary across their sorted unique observed values. If \code{TRUE},
+they are held constant at the \code{covariates} value (used internally by \code{gen_contrast_ss()}).}
 }
 \value{
 A data.frame grid ready for stats::predict().

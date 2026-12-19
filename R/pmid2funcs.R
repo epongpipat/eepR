@@ -84,29 +84,21 @@ pmid2bibtex <- function(pmid, key_as_first_author_year = TRUE) {
 
   # replace key
   if (isTRUE(key_as_first_author_year)) {
-    first_author <- bibtex %>%
-      str_split(., ",") %>%
-      unlist() %>%
-      str_subset(., "Author") %>%
-      str_split(., '"') %>%
-      unlist() %>%
-      last() %>%
+    first_author_match <- str_match(bibtex, 'Author\\s*=\\s*"([^",]+)')[, 2]
+    first_author <- first_author_match |>
+      str_squish() |>
       tolower()
-    year <- bibtex %>%
-      str_split(., ",") %>%
-      unlist() %>%
-      str_subset(., "Year") %>%
-      str_split(., "=") %>%
-      unlist() %>%
-      last() %>%
-      str_remove_all(., '"')
-    bibtex <- str_replace(bibtex, paste0('[[{]]pmid', pmid, ","), paste0('{', first_author, year, ","))
+    year_match <- str_match(bibtex, 'Year\\s*=\\s*"?([0-9]{4})"?')[, 2]
+    if (!is.na(first_author) && nzchar(first_author) && !is.na(year_match) && nzchar(year_match)) {
+      bibtex <- str_replace(bibtex, paste0('\\{pmid', pmid, ","), paste0('{', first_author, year_match, ","))
+    }
   }
 
   # add doi
   doi <- pmid2doi(pmid)
-  bibtex <- str_replace(bibtex, "\n\\}\n", paste0(',\n   doi="', doi, '"\n\\}\n'))
-  bibtex <- str_replace(bibtex, "\n\\}\n", paste0(',\n   url="https://doi.org/', doi, '"\n\\}\n'))
+  if (!is.na(doi) && nzchar(doi)) {
+    bibtex <- str_replace(bibtex, "\n\\}\n?$", paste0(',\n   doi="', doi, '",\n   url="https://doi.org/', doi, '"\n}\n'))
+  }
   return(bibtex)
 }
 
@@ -115,7 +107,7 @@ pmid2bibtex <- function(pmid, key_as_first_author_year = TRUE) {
 #' @family PubMed helpers
 #' @param pmcid PubMed Central identifier
 #'
-#' @return Downloaded PDF response/content from PubMed Central.
+#' @return Character URL to the PDF on PubMed Central, or \code{NA_character_} if unavailable.
 #' @export
 #'
 #' @examples
@@ -125,15 +117,18 @@ pmid2bibtex <- function(pmid, key_as_first_author_year = TRUE) {
 #' @import dplyr stringr rvest
 #' @importFrom glue glue
 pmcid2pdf <- function(pmcid) {
-  glue("https://www.ncbi.nlm.nih.gov/pmc/articles/{pmcid}") %>%
+  hrefs <- glue("https://www.ncbi.nlm.nih.gov/pmc/articles/{pmcid}") %>%
     read_html(.) %>%
     html_node(".format-menu") %>%
     html_node("ul") %>%
     html_children() %>%
     html_children() %>%
     html_attr("href") %>%
-    str_subset(., ".pdf") %>%
-    paste0("https://www.ncbi.nlm.nih.gov", .)
+    str_subset(., "\\.pdf$")
+  if (length(hrefs) == 0L) {
+    return(NA_character_)
+  }
+  ifelse(grepl("^https?://", hrefs), hrefs, paste0("https://www.ncbi.nlm.nih.gov", hrefs))
 }
 
 #' @title pmid2abstract
@@ -155,6 +150,5 @@ pmid2abstract <- function(pmid) {
     read_html(.) %>%
     html_node(".abstract-content.selected") %>%
     html_text() %>%
-    str_remove_all(., "\\n") %>%
     str_squish()
 }

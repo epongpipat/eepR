@@ -13,13 +13,13 @@
 #' model_categorical_glm(x, y)
 model_categorical_glm <- function(x, y) {
   x <- as.matrix(x)
-  y <- as.matrix(y)
-  n_y <- length(unique(y))
-  if (n_y == 2) {
-    glm(y ~ x, family = "binomial")
-  } else if (n_y > 2) {
+  y <- droplevels(as.factor(y))
+  n_y <- nlevels(y)
+  if (n_y == 2L) {
+    stats::glm(y ~ x, family = "binomial")
+  } else if (n_y > 2L) {
     multinom(y ~ x)
   } else {
-    stop("number of factors of y must be greater than 2")
+    stop("number of classes of y must be at least 2")
   }
 }

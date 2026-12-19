@@ -35,7 +35,7 @@ tidy_es <- function(model, ci = 0.95, mcc = c("single-step", "none", "uncorrecte
     } else {
       return(tidy_es_cope_t(model, ci = ci, mcc = mcc))
     }
-  } else if (inherits(model, 'lm')) {
+  } else if (inherits(model, 'lm') && !inherits(model, 'glm')) {
     return(tidy_es_lm(model, ci = ci))
   } else if (inherits(model, 'lmerModLmerTest') || inherits(model, 'lmerMod')) {
     return(tidy_es_lmer(model, ci = ci))
@@ -54,18 +54,18 @@ tidy_es <- function(model, ci = 0.95, mcc = c("single-step", "none", "uncorrecte
 #' @return data.frame
 #' @export
 #' @import dplyr
-#' @importFrom effectsize F_to_eta2_adj
+#' @importFrom effectsize t_to_eta2_adj
 #' @importFrom broom tidy
 #' @importFrom glue glue
 #' @examples tidy_es_lm(lm(salary ~ yrs.since.phd, carData::Salaries))
 tidy_es_lm <- function(model, ci = 0.95) {
-  if (attributes(model)$class != 'lm') {
-    stop(glue("attribute must be lm (attribute: {attributes(model)$class})"))
+  if (!inherits(model, 'lm') || inherits(model, 'glm')) {
+    stop(glue("class must be lm (class: {paste(class(model), collapse = ', ')})"))
   }
 
   df_tidy <- renamed_tidy(model)
 
-  b_ci <- confint(model, level = ci)
+  b_ci <- stats::confint(model, level = ci)
   colnames(b_ci) <- c('b_ci_ll', 'b_ci_ul')
   df_tidy <- cbind(df_tidy, b_ci)
   rownames(df_tidy) <- NULL
@@ -98,28 +98,50 @@ tidy_es_lm <- function(model, ci = 0.95) {
 #' tidy_es_lmer(lmerTest::lmer(Reaction ~ 1 + Days + (1 + Days | Subject), lme4::sleepstudy))
 tidy_es_lmer <- function(model, ci = 0.95) {
 
-  if (!attributes(model)$class %in% c('lmerModLmerTest', 'lmerMod')) {
-    stop(sprintf("class attribute must be lmerMod or lmerModLmerTest (class: %s)", attr(model, 'class')))
+  if (!inherits(model, c('lmerModLmerTest', 'lmerMod'))) {
+    stop(sprintf("class attribute must be lmerMod or lmerModLmerTest (class: %s)", paste(class(model), collapse = ", ")))
+  }
+
+  if (inherits(model, 'lmerMod') && !inherits(model, 'lmerModLmerTest') &&
+      requireNamespace("lmerTest", quietly = TRUE)) {
+    model <- lmerTest::as_lmerModLmerTest(model)
   }
 
   # coefficients
   model_summary <- summary(model)
   df_coef <- as.data.frame(model_summary$coefficients)
-  colnames(df_coef) <- c('b', 'se', 'df', 't', 'p')
-  df_coef$lh <- as.character(model_summary[["call"]]$formula)[2]
-  df_coef$op <- as.character(model_summary[["call"]]$formula)[1]
+  if (ncol(df_coef) == 5L) {
+    colnames(df_coef) <- c('b', 'se', 'df', 't', 'p')
+  } else if (ncol(df_coef) == 3L) {
+    colnames(df_coef) <- c('b', 'se', 't')
+    df_coef$df <- NA_real_
+    df_coef$p <- NA_real_
+  } else {
+    stop(sprintf("unexpected number of columns in lmer coefficients table (%d)", ncol(df_coef)))
+  }
+  formula_val <- stats::formula(model)
+  df_coef$lh <- deparse1(formula_val[[2]])
+  df_coef$op <- deparse1(formula_val[[1]])
   df_coef$rh <- rownames(df_coef)
   rownames(df_coef) <- NULL
 
-  # ci
-  df_ci <- as.data.frame(confint(model, level = ci, signames = FALSE))
+  # ci (fixed effects only)
+  df_ci <- as.data.frame(stats::confint(model, parm = "beta_", level = ci, signames = FALSE))
   colnames(df_ci) <- c('b_ci_ll', 'b_ci_ul')
   df_ci$rh <- rownames(df_ci)
 
   # r^2 (adjusted)
-  df_r_sq <- as.data.frame(t_to_eta2_adj(df_coef$t, df_error = df_coef$df, ci = ci)) |>
-    dplyr::select(-CI)
-  colnames(df_r_sq) <- c('r_sq_adj', 'r_sq_adj_ci_ll', 'r_sq_adj_ci_ul')
+  if (all(!is.na(df_coef$df) & df_coef$df > 0)) {
+    df_r_sq <- as.data.frame(t_to_eta2_adj(df_coef$t, df_error = df_coef$df, ci = ci)) |>
+      dplyr::select(-CI)
+    colnames(df_r_sq) <- c('r_sq_adj', 'r_sq_adj_ci_ll', 'r_sq_adj_ci_ul')
+  } else {
+    df_r_sq <- data.frame(
+      r_sq_adj = rep(NA_real_, nrow(df_coef)),
+      r_sq_adj_ci_ll = rep(NA_real_, nrow(df_coef)),
+      r_sq_adj_ci_ul = rep(NA_real_, nrow(df_coef))
+    )
+  }
   df_r_sq$rh <- df_coef$rh
 
   # combine
@@ -175,7 +197,7 @@ tidy_es_cope_t <- function(model, ci = 0.95, mcc = c("single-step", "none", "unc
   lh <- NA_character_
   op <- NA_character_
   if (!is.null(underlying_model)) {
-    formula_val <- tryCatch(formula(underlying_model), error = function(e) NULL)
+    formula_val <- tryCatch(stats::formula(underlying_model), error = function(e) NULL)
     if (!is.null(formula_val)) {
       lh <- as.character(formula_val)[2]
       op <- as.character(formula_val)[1]
@@ -189,38 +211,54 @@ tidy_es_cope_t <- function(model, ci = 0.95, mcc = c("single-step", "none", "unc
   rh <- names(b)
 
   if (mcc_adj %in% c("none", "fdr")) {
-    b_ci <- as.data.frame(confint(model, level = ci, calpha = multcomp::univariate_calpha())$confint)
+    b_ci <- as.data.frame(stats::confint(model, level = ci, calpha = multcomp::univariate_calpha())$confint)
   } else {
-    b_ci <- as.data.frame(confint(model, level = ci)$confint)
+    b_ci <- as.data.frame(stats::confint(model, level = ci)$confint)
   }
   b_ci_ll <- b_ci$lwr
   b_ci_ul <- b_ci$upr
 
-  df <- rep(model$df, length(b))
-  if ((is.null(model$df) || length(model$df) == 0 || model$df == 0) &&
-      (inherits(underlying_model, "lmerMod") || inherits(underlying_model, "lmerModLmerTest"))) {
-    df <- tryCatch({
-      sapply(1:nrow(model$linfct), function(i) {
-        lmerTest::contest1D(underlying_model, L = model$linfct[i, ])$df
+  if (is.null(model$df) || length(model$df) == 0 || is.na(model$df) || model$df <= 0) {
+    if (inherits(underlying_model, c("lmerMod", "lmerModLmerTest")) &&
+        requireNamespace("lmerTest", quietly = TRUE)) {
+      if (inherits(underlying_model, "lmerMod") && !inherits(underlying_model, "lmerModLmerTest")) {
+        underlying_model <- tryCatch(lmerTest::as_lmerModLmerTest(underlying_model), error = function(e) underlying_model)
+      }
+      df <- tryCatch({
+        vapply(seq_len(nrow(model$linfct)), function(i) {
+          as.numeric(lmerTest::contest1D(underlying_model, L = model$linfct[i, ])$df)
+        }, numeric(1L))
+      }, error = function(e) {
+        rep(NA_real_, length(b))
       })
-    }, error = function(e) {
-      rep(NA_real_, length(b))
-    })
+    } else {
+      df <- rep(NA_real_, length(b))
+    }
+  } else {
+    df <- rep(model$df, length(b))
   }
 
-  r_sq_adj <- tryCatch({
-    res <- effectsize::t_to_eta2_adj(t, df_error = df, ci = ci)
-    if ("CI" %in% colnames(res)) {
-      res <- res[, !colnames(res) %in% "CI", drop = FALSE]
-    }
-    res
-  }, error = function(e) {
+  r_sq_adj <- if (all(!is.na(df) & df > 0)) {
+    tryCatch({
+      res <- effectsize::t_to_eta2_adj(t, df_error = df, ci = ci)
+      if ("CI" %in% colnames(res)) {
+        res <- res[, !colnames(res) %in% "CI", drop = FALSE]
+      }
+      res
+    }, error = function(e) {
+      data.frame(
+        r_sq_adj = rep(NA_real_, length(t)),
+        r_sq_adj_ci_ll = rep(NA_real_, length(t)),
+        r_sq_adj_ci_ul = rep(NA_real_, length(t))
+      )
+    })
+  } else {
     data.frame(
       r_sq_adj = rep(NA_real_, length(t)),
       r_sq_adj_ci_ll = rep(NA_real_, length(t)),
       r_sq_adj_ci_ul = rep(NA_real_, length(t))
     )
-  })
+  }
   colnames(r_sq_adj) <- c('r_sq_adj', 'r_sq_adj_ci_ll', 'r_sq_adj_ci_ul')
 
   df_out <- data.frame(
@@ -275,7 +313,7 @@ tidy_es_cope_F <- function(model, label = NULL, ci = 0.95) {
   lh <- NA_character_
   op <- NA_character_
   if (!is.null(underlying_model)) {
-    formula_val <- tryCatch(formula(underlying_model), error = function(e) NULL)
+    formula_val <- tryCatch(stats::formula(underlying_model), error = function(e) NULL)
     if (!is.null(formula_val)) {
       lh <- as.character(formula_val)[2]
       op <- as.character(formula_val)[1]
@@ -293,15 +331,19 @@ tidy_es_cope_F <- function(model, label = NULL, ci = 0.95) {
   ss <- sum_model$test$SSH[1, 1]
 
   if (!is.null(underlying_model)) {
-    sig2 <- tryCatch(sigma(underlying_model)^2, error = function(e) NULL)
+    sig2 <- tryCatch(stats::sigma(underlying_model)^2, error = function(e) NULL)
     if (!is.null(sig2)) {
       ss <- ss * sig2
     }
   }
   ms <- ss / df_num
 
-  if ((is.null(model$df) || length(model$df) == 0 || model$df == 0) &&
-      (inherits(underlying_model, "lmerMod") || inherits(underlying_model, "lmerModLmerTest"))) {
+  if ((is.null(model$df) || length(model$df) == 0 || is.na(model$df) || model$df <= 0) &&
+      inherits(underlying_model, c("lmerMod", "lmerModLmerTest")) &&
+      requireNamespace("lmerTest", quietly = TRUE)) {
+    if (inherits(underlying_model, "lmerMod") && !inherits(underlying_model, "lmerModLmerTest")) {
+      underlying_model <- tryCatch(lmerTest::as_lmerModLmerTest(underlying_model), error = function(e) underlying_model)
+    }
     contest_res <- tryCatch({
       lmerTest::contest(underlying_model, L = model$linfct, joint = TRUE)
     }, error = function(e) NULL)
@@ -315,19 +357,27 @@ tidy_es_cope_F <- function(model, label = NULL, ci = 0.95) {
     }
   }
 
-  r_sq_adj <- tryCatch({
-    res <- effectsize::F_to_eta2_adj(fstat, df = df_num, df_error = df_den, ci = ci)
-    if ("CI" %in% colnames(res)) {
-      res <- res[, !colnames(res) %in% "CI", drop = FALSE]
-    }
-    res
-  }, error = function(e) {
+  r_sq_adj <- if (!is.null(df_den) && length(df_den) == 1L && !is.na(df_den) && df_den > 0) {
+    tryCatch({
+      res <- effectsize::F_to_eta2_adj(fstat, df = df_num, df_error = df_den, ci = ci)
+      if ("CI" %in% colnames(res)) {
+        res <- res[, !colnames(res) %in% "CI", drop = FALSE]
+      }
+      res
+    }, error = function(e) {
+      data.frame(
+        r_sq_adj = NA_real_,
+        r_sq_adj_ci_ll = NA_real_,
+        r_sq_adj_ci_ul = NA_real_
+      )
+    })
+  } else {
     data.frame(
       r_sq_adj = NA_real_,
       r_sq_adj_ci_ll = NA_real_,
       r_sq_adj_ci_ul = NA_real_
     )
-  })
+  }
   colnames(r_sq_adj) <- c('r_sq_adj', 'r_sq_adj_ci_ll', 'r_sq_adj_ci_ul')
 
   df_out <- data.frame(

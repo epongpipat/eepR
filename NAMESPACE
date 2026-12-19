@@ -12,6 +12,7 @@ export(check_out_paths)
 export(compare_all_models)
 export(compare_brains)
 export(compare_models)
+export(convert_lut_fs2bids)
 export(convet_lut_fs2bids)
 export(cor2apa)
 export(cor_long)
@@ -121,19 +122,20 @@ importFrom(broom,
   glance,
   tidy
 )
-importFrom(broomExtra,glance)
 importFrom(crayon,
   green,
   red,
   yellow
 )
-importFrom(doParallel,registerDoParallel)
 importFrom(dplyr,
+  all_of,
   bind_rows,
   distinct,
+  filter,
   first,
   group_by,
   mutate,
+  rename,
   select,
   summarize
 )
@@ -142,7 +144,10 @@ importFrom(effectsize,
   F_to_eta2_adj,
   t_to_eta2_adj
 )
-importFrom(furrr,future_map)
+importFrom(furrr,
+  furrr_options,
+  future_map
+)
 importFrom(future,
   availableCores,
   plan
@@ -192,6 +197,10 @@ importFrom(multcomp,
 )
 importFrom(nnet,multinom)
 importFrom(readr,read_tsv)
+importFrom(rlang,
+  ":=",
+  .data
+)
 importFrom(scales,
   scientific,
   squish
@@ -200,7 +209,6 @@ importFrom(stringr,
   str_length,
   str_pad,
   str_remove,
-  str_replace,
   str_replace_all,
   str_split,
   str_sub,
@@ -216,6 +224,5 @@ importFrom(tidyr,
   gather,
   pivot_longer,
   separate,
-  tibble
+  unnest
 )
-importFrom(xfun,pkg_attach)
