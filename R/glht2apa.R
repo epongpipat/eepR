@@ -8,12 +8,13 @@
 #' @param digits specify digit to round statistics (default: 3)
 #' @param format specify format (default: html) (options: html, plain)
 #' @param test statistical test for \code{glht} models. Options are "t" (default) for t-tests (multiple comparisons/pairwise contrasts) and "F" for joint F-tests.
+#' @param n_lines number of lines for output string (default: 1) (options: 1, 2). When 2, splits the text into two lines after the p-value statistic (using \code{<br>} for html and \code{\\n} for plain format).
 #'
 #' @returns Character string with APA-formatted results.
 #' @export
 #' @importFrom glue glue
 #' @importFrom effectsize F_to_eta2_adj t_to_eta2_adj
-glht2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html', test = c('t', 'F')) {
+glht2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html', test = c('t', 'F'), n_lines = 1) {
   test <- match.arg(test)
 
   # Check validation of level and format
@@ -24,6 +25,16 @@ glht2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html'
   format_valid <- c('plain', 'html')
   if (!is.character(format) || length(format) != 1L || !(format %in% format_valid)) {
     stop(glue("not a valid format ({paste(format, collapse = ', ')}). must be either: {paste0(format_valid, collapse = ', ')}"))
+  }
+
+  if (!is.numeric(n_lines) || length(n_lines) != 1L || is.na(n_lines) || !(n_lines %in% c(1, 2))) {
+    stop(glue("invalid n_lines ({paste(n_lines, collapse = ', ')}). must be 1 or 2"))
+  }
+
+  p_sep <- if (n_lines == 2) {
+    if (format == 'html') '<br>' else '\n'
+  } else {
+    ', '
   }
 
   if (test == 'F') {
@@ -86,7 +97,7 @@ glht2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html'
       rsq_adj_str <- glue("Adjusted R-Squared = {rsq_adj_val}")
     }
 
-    return(glue("{F_str}, {p_str}, {rsq_adj_str}"))
+    return(glue("{F_str}, {p_str}{p_sep}{rsq_adj_str}"))
 
   } else {
     # t-test logic
@@ -183,7 +194,7 @@ glht2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html'
 
       ci_str <- glue("{level*100}% CI [{b_ll_str}, {b_ul_str}]")
 
-      tmp_str <- glue("{b_str}, {t_str}, {p_str}, {ci_str}, {rsq_adj_str}")
+      tmp_str <- glue("{b_str}, {t_str}, {p_str}{p_sep}{ci_str}, {rsq_adj_str}")
       stats_str <- c(stats_str, tmp_str)
     }
 

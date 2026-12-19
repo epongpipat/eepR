@@ -6,14 +6,24 @@
 #' @param level specify confidence level (default: 0.95). note: level should match the confidence level used in \code{cor.test()}. this argument does not actually update the confidence interval range, but only the reported confidence interval level
 #' @param digits round statistics to specified digit
 #' @param format specify format (default: html) (options: html, plain)
+#' @param n_lines number of lines for output string (default: 1) (options: 1, 2). When 2, splits the text into two lines after the p-value statistic (using \code{<br>} for html and \code{\\n} for plain format).
 #'
 #' @returns Character string with APA-formatted correlation results.
 #' @export
 #' @examples cor2apa(cor.test(carData::Salaries$yrs.since.phd, carData::Salaries$salary), format = 'plain')
 #' @importFrom broom tidy
 #' @importFrom glue glue
-cor2apa <- function(m, level = 0.95, digits = 3, format = 'html') {
+cor2apa <- function(m, level = 0.95, digits = 3, format = 'html', n_lines = 1) {
   format <- match.arg(format, c('html', 'plain'))
+  if (!is.numeric(n_lines) || length(n_lines) != 1L || is.na(n_lines) || !(n_lines %in% c(1, 2))) {
+    stop(glue("invalid n_lines ({paste(n_lines, collapse = ', ')}). must be 1 or 2"))
+  }
+
+  p_sep <- if (n_lines == 2) {
+    if (format == 'html') '<br>' else '\n'
+  } else {
+    ', '
+  }
 
   cor_tidy <- tidy(m)
 
@@ -51,7 +61,7 @@ cor2apa <- function(m, level = 0.95, digits = 3, format = 'html') {
     ci_ll <- format_numeric(cor_tidy[['conf.low']], digits = digits, format = format)
     ci_ul <- format_numeric(cor_tidy[['conf.high']], digits = digits, format = format)
     ci_str <- glue("{conf_lvl*100}% CI [{ci_ll}, {ci_ul}]")
-    stat_str <- glue("{r_stat_str}, {p_str}, {ci_str}")
+    stat_str <- glue("{r_stat_str}, {p_str}{p_sep}{ci_str}")
   } else {
     stat_str <- glue("{r_stat_str}, {p_str}")
   }

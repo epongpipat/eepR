@@ -4,7 +4,14 @@
 \alias{lmer2apa}
 \title{lmer2apa}
 \usage{
-lmer2apa(m, terms = "all", level = 0.95, digits = 3, format = "html")
+lmer2apa(
+  m,
+  terms = "all",
+  level = 0.95,
+  digits = 3,
+  format = "html",
+  n_lines = 1
+)
 }
 \arguments{
 \item{m}{model from \code{lmer()}}
@@ -16,6 +23,8 @@ lmer2apa(m, terms = "all", level = 0.95, digits = 3, format = "html")
 \item{digits}{specify digit to round statistics (default: 3)}
 
 \item{format}{specify format (default: html) (options: html, plain)}
+
+\item{n_lines}{number of lines for output string (default: 1) (options: 1, 2). When 2, splits the text into two lines after the p-value statistic (using \code{<br>} for html and \code{\\n} for plain format).}
 }
 \value{
 Character string with APA-formatted mixed-effects model results.

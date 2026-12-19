@@ -7,6 +7,7 @@
 #' @param level specify confidence level (default: 0.95)
 #' @param digits specify digit to round statistics (default: 3)
 #' @param format specify format (default: html) (options: html, plain)
+#' @param n_lines number of lines for output string (default: 1) (options: 1, 2). When 2, splits the text into two lines after the p-value statistic (using \code{<br>} for html and \code{\\n} for plain format).
 
 #' @returns Character string with APA-formatted linear model results.
 #' @export
@@ -16,7 +17,7 @@
 #' @importFrom glue glue
 #' @importFrom effectsize t_to_eta2_adj
 #' @importFrom dplyr filter
-lm2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html') {
+lm2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html', n_lines = 1) {
 
   model_tidy <- tidy(m)
 
@@ -28,6 +29,16 @@ lm2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html') 
   format_valid <- c('plain', 'html')
   if (!is.character(format) || length(format) != 1L || !(format %in% format_valid)) {
     stop(glue("not a valid format ({paste(format, collapse = ', ')}). must be either: {paste0(format_valid, collapse = ', ')}"))
+  }
+
+  if (!is.numeric(n_lines) || length(n_lines) != 1L || is.na(n_lines) || !(n_lines %in% c(1, 2))) {
+    stop(glue("invalid n_lines ({paste(n_lines, collapse = ', ')}). must be 1 or 2"))
+  }
+
+  p_sep <- if (n_lines == 2) {
+    if (format == 'html') '<br>' else '\n'
+  } else {
+    ', '
   }
 
   model_ci <- stats::confint(m, level = level)
@@ -90,7 +101,7 @@ lm2apa <- function(m, terms = 'all', level = 0.95, digits = 3, format = 'html') 
 
 
 
-    tmp$stat_str <- glue("{tmp$b_str}, {tmp$t_str}, {tmp$p_str}, {tmp$ci_str}, {tmp$r_sq_adj_str}")
+    tmp$stat_str <- glue("{tmp$b_str}, {tmp$t_str}, {tmp$p_str}{p_sep}{tmp$ci_str}, {tmp$r_sq_adj_str}")
     names(tmp$stat_str) <- model_tidy[[i, 'term']]
     stat_str <- c(stat_str, tmp$stat_str)
 

@@ -54,10 +54,8 @@ compare_brains <- function(a, b, mask, ci = 0.95, legend_title = 'Intensity', ou
 
   p$cor <- plot_cor('a', 'b', df) +
     geom_abline(intercept = 0, slope = 1, linetype = 'dashed')
-  ci_pct <- ci * 100
   p$ba <- plot_bland_altman('a', 'b', df, ci = ci) +
-    labs(subtitle = lm2apa(stats::lm(diff ~ 1, df), level = ci) |>
-           stringr::str_replace(paste0(', ', ci_pct, '%'), paste0('<br>', ci_pct, '%')))
+    labs(subtitle = lm2apa(stats::lm(diff ~ 1, df), level = ci, n_lines = 2))
   p$stats <- wrap_plots(list(p$cor, p$ba), ncol = 1)
   p$combined <- (p$compare_brains | p$stats) +
     plot_layout(widths = c(2, 1))
